@@ -12,7 +12,9 @@ from app.errors import AppError
 from app.identity.deps import Context
 from app.pricing import rules
 from app.pricing.models import RateCard, ShipmentPrice
-from app.pricing.schemas import RateCardIn, RateCardOut
+from app.pricing.schemas import PriceOut, RateCardIn, RateCardOut
+from app.shipments.models import Shipment, ShipmentPackage
+from app.shipments.repository import today
 
 
 def to_card(row: RateCard) -> rules.Card:
@@ -200,8 +202,13 @@ def replace(context: Context, card_id: UUID, data: RateCardIn) -> RateCardOut:
 
 
 def set_end(context: Context, card_id: UUID, end: date) -> RateCardOut:
-    card, _ = _locked(context, card_id)
-    lock_service(context, card.carrier_service_id)
+    service_id = context.db.scalar(
+        select(RateCard.carrier_service_id).where(
+            RateCard.organization_id == context.org_id, RateCard.id == card_id
+        )
+    )
+    if service_id:
+        lock_service(context, service_id)  # service before card, as when a card is replaced
     card, used_on = _locked(context, card_id)
     if end < card.valid_from:
         raise AppError(422, "invalid_card", "The end date is before the start date")
@@ -226,3 +233,127 @@ def delete(context: Context, card_id: UUID) -> None:
     )
     context.db.delete(card)
     context.db.commit()
+
+
+# The expected price of one shipment.
+
+
+def packages_of(db: Session, shipment_id: UUID) -> list[rules.Package]:
+    rows = db.scalars(
+        select(ShipmentPackage)
+        .where(ShipmentPackage.shipment_id == shipment_id)
+        .order_by(ShipmentPackage.weight, ShipmentPackage.count, ShipmentPackage.length)
+    )
+    return [
+        rules.Package(
+            p.count, p.weight, p.weight_unit, p.length, p.width, p.height, p.dimension_unit
+        )
+        for p in rows
+    ]
+
+
+def _find(
+    db: Session, shipment: Shipment
+) -> tuple[RateCard | None, list[rules.Package], str | None]:
+    """The card and packages to price with, or why there is no price."""
+    if shipment.carrier_service_id is None:
+        return None, [], "no_service"
+    packages = packages_of(db, shipment.id)
+    if not packages:
+        return None, [], "no_packages"
+    card = card_for(
+        db,
+        shipment.organization_id,
+        shipment.carrier_service_id,
+        shipment.origin_country,
+        shipment.destination_country,
+        shipment.planned_pickup or today(),
+    )
+    return card, packages, None if card else "no_rate_card"
+
+
+def missing_reason(db: Session, shipment: Shipment) -> str | None:
+    return _find(db, shipment)[2]
+
+
+def _latest(db: Session, shipment_id: UUID) -> ShipmentPrice | None:
+    return db.scalar(
+        select(ShipmentPrice)
+        .where(ShipmentPrice.shipment_id == shipment_id)
+        .order_by(ShipmentPrice.created_at.desc())
+        .limit(1)
+    )
+
+
+def reprice(db: Session, shipment: Shipment, *, reason: str, actor_id: UUID | None) -> str | None:
+    """Save the price if it differs from the last one. Returns why there is none."""
+    db.flush()
+    card, packages, missing = _find(db, shipment)
+    if card is None:
+        return missing
+    # Keep the card from being changed or deleted until the price that names it is saved.
+    db.execute(
+        select(RateCard.id).where(RateCard.id == card.id).with_for_update(read=True, key_share=True)
+    )
+    price = rules.price(to_card(card), packages)
+    assert price is not None  # there are packages
+    basis = {
+        "packages": [
+            {k: None if v is None else str(v) for k, v in vars(p).items()} for p in packages
+        ],
+        "actual_kg": str(price.actual_kg),
+        "volume_kg": str(price.volume_kg),
+        "chargeable_kg": str(price.chargeable_kg),
+        "rate_per_kg": str(price.rate_per_kg),
+        "minimum_applied": price.minimum_applied,
+        "missing_dimensions": price.missing_dimensions,
+    }
+    lines = [{"code": x.code, "label": x.label, "amount": str(x.amount)} for x in price.lines]
+    on = shipment.planned_pickup or today()
+    latest = _latest(db, shipment.id)
+    if (
+        latest
+        and (latest.rate_card_id, latest.basis, latest.lines, latest.total, latest.currency)
+        == (card.id, basis, lines, price.total, price.currency)
+        # Without a pickup date the day moves on by itself; that is not a new price.
+        and (shipment.planned_pickup is None or latest.priced_on == on)
+    ):
+        return None
+    db.add(
+        ShipmentPrice(
+            organization_id=shipment.organization_id,
+            shipment_id=shipment.id,
+            rate_card_id=card.id,
+            priced_on=on,
+            basis=basis,
+            lines=lines,
+            total=price.total,
+            currency=price.currency,
+            reason=reason,
+            created_by=actor_id,
+        )
+    )
+    db.flush()
+    return None
+
+
+def history(db: Session, shipment_id: UUID) -> list[PriceOut]:
+    """Saved prices, newest first."""
+    rows = db.execute(
+        select(ShipmentPrice, RateCard.data_origin)
+        .join(RateCard, RateCard.id == ShipmentPrice.rate_card_id)
+        .where(ShipmentPrice.shipment_id == shipment_id)
+        .order_by(ShipmentPrice.created_at.desc())
+    ).all()
+    return [
+        PriceOut.model_validate(
+            {
+                **{k: v for k, v in row.basis.items() if k != "packages"},
+                **{
+                    name: getattr(row, name) for name in PriceOut.model_fields if hasattr(row, name)
+                },
+                "is_demo": origin == "demo",
+            }
+        )
+        for row, origin in rows
+    ]

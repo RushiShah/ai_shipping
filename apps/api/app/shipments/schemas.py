@@ -6,6 +6,7 @@ from uuid import UUID
 from pydantic import Field, StringConstraints, model_validator
 
 from app.identity.schemas import Schema
+from app.pricing.schemas import PriceOut
 from app.risk.schemas import AssessmentOut, RiskOut, StepOut
 from app.types import Country, Currency, Mode, Name, Short, Text
 
@@ -233,4 +234,7 @@ class ShipmentDetail(ShipmentOut):
     risk: RiskOut | None
     timeline: list[StepOut]
     assessments: list[AssessmentOut]
+    price: PriceOut | None  # the expected price from a rate card
+    price_history: list[PriceOut]
+    price_missing: str | None  # no_service | no_packages | no_rate_card
     warnings: list[str] = []

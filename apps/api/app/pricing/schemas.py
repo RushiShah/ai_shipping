@@ -1,4 +1,4 @@
-from datetime import date
+from datetime import date, datetime
 from decimal import Decimal
 from typing import Annotated, Literal
 from uuid import UUID
@@ -71,4 +71,30 @@ class RateCardOut(Schema):
     surcharges: list[Surcharge]
     used: bool
     last_priced_on: date | None
+    is_demo: bool
+
+
+class PriceLine(Schema):
+    code: str
+    label: str
+    amount: Decimal
+
+
+class PriceOut(Schema):
+    """The expected price as saved, with everything it was worked out from."""
+
+    id: UUID
+    rate_card_id: UUID
+    priced_on: date
+    created_at: datetime
+    reason: str
+    currency: str
+    total: Decimal
+    lines: list[PriceLine]
+    actual_kg: Decimal
+    volume_kg: Decimal
+    chargeable_kg: Decimal
+    rate_per_kg: Decimal
+    minimum_applied: bool
+    missing_dimensions: bool
     is_demo: bool

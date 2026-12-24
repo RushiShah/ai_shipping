@@ -87,6 +87,13 @@ def delete_shipment(
     service.remove(context, shipment_id)
 
 
+@router.post("/{shipment_id}/price")
+def recalculate_price(
+    shipment_id: UUID, context: Context = Depends(require("shipments:update"))
+) -> ShipmentDetail:
+    return service.recalculate_price(context, shipment_id)
+
+
 @router.post("/{shipment_id}/status")
 def change_status(
     shipment_id: UUID,

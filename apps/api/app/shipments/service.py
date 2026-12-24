@@ -10,6 +10,7 @@ from app.carriers.models import Carrier, CarrierService
 from app.errors import AppError
 from app.identity.deps import Context
 from app.identity.models import Organization, Project, User
+from app.pricing import service as pricing
 from app.risk import queries as risk_queries
 from app.risk import service as risk
 from app.shipments import repository as repo
@@ -103,8 +104,29 @@ def _rows(context: Context, model, shipment_id: UUID, *order):
     ).all()
 
 
+# Until the goods are collected, the expected price follows the shipment.
+BEFORE_PICKUP = ("draft", "ready_for_dispatch", "booked", "pickup_scheduled")
+
+
+def _price_fields(context: Context, shipment: Shipment, missing: str | None) -> dict:
+    if "carriers:view" not in context.permissions:  # prices reveal the rates
+        return {"price": None, "price_history": [], "price_missing": None}
+    found = pricing.history(context.db, shipment.id)
+    current = found[0] if found else None
+    if shipment.status in BEFORE_PICKUP or current is None:
+        now = pricing.missing_reason(context.db, shipment)
+        # A saved price that no longer describes the shipment is only history.
+        if now and shipment.status in BEFORE_PICKUP:
+            current = None
+        missing = missing or now
+    return {"price": current, "price_history": found, "price_missing": missing}
+
+
 def detail(
-    context: Context, shipment_id: UUID, warnings: list[str] | None = None
+    context: Context,
+    shipment_id: UUID,
+    warnings: list[str] | None = None,
+    price_missing: str | None = None,
 ) -> ShipmentDetail:
     db = context.db
     db.flush()
@@ -164,6 +186,7 @@ def detail(
         risk=risk_queries.current(shipment),
         timeline=risk_queries.timeline(context, shipment),
         assessments=risk_queries.assessments(context, shipment),
+        **_price_fields(context, shipment, price_missing),
     )
 
 
@@ -301,6 +324,7 @@ def add_shipment(context: Context, data: ShipmentIn, *, origin: str) -> tuple[Sh
     _flush(context)
     _write_children(context, shipment, data)
     _add_estimate(context, shipment, origin)
+    pricing.reprice(context.db, shipment, reason="auto", actor_id=context.user.id)
     context.db.add(
         StatusHistory(
             organization_id=context.org_id,
@@ -344,6 +368,16 @@ def _risk_inputs(shipment: Shipment) -> tuple:
     )
 
 
+def _price_inputs(context: Context, shipment: Shipment) -> tuple:
+    return (
+        shipment.carrier_service_id,
+        shipment.origin_country,
+        shipment.destination_country,
+        shipment.planned_pickup,
+        pricing.packages_of(context.db, shipment.id),
+    )
+
+
 def update(context: Context, shipment_id: UUID, data: ShipmentUpdateIn) -> ShipmentDetail:
     shipment = load(context, shipment_id, lock=True)
     _check_version(shipment, data.version)
@@ -351,6 +385,7 @@ def update(context: Context, shipment_id: UUID, data: ShipmentUpdateIn) -> Shipm
     estimate = shipment.estimated_delivery
     carrier = shipment.carrier_id
     basis = _risk_inputs(shipment)
+    priced_from = _price_inputs(context, shipment)
     for name, value in data.model_dump(exclude_unset=True, exclude={"version", *CHILDREN}).items():
         setattr(shipment, name, value)
     # A service belongs to one carrier: it cannot follow the shipment to another.
@@ -367,10 +402,21 @@ def update(context: Context, shipment_id: UUID, data: ShipmentUpdateIn) -> Shipm
     _write_children(context, shipment, data)
     if shipment.estimated_delivery != estimate:
         _add_estimate(context, shipment, "manual")
+    if shipment.status in BEFORE_PICKUP and _price_inputs(context, shipment) != priced_from:
+        pricing.reprice(context.db, shipment, reason="auto", actor_id=context.user.id)
     if _risk_inputs(shipment) != basis:
         risk.assess_safely(context.db, shipment, datetime.now(UTC), "edit")
     audit.log(context, "update", "shipment", shipment.id, before, _snapshot(shipment))
     out = detail(context, shipment.id, warnings)
+    context.db.commit()
+    return out
+
+
+def recalculate_price(context: Context, shipment_id: UUID) -> ShipmentDetail:
+    shipment = load(context, shipment_id, lock=True)
+    missing = pricing.reprice(context.db, shipment, reason="manual", actor_id=context.user.id)
+    audit.log(context, "recalculate_price", "shipment", shipment.id, after={"missing": missing})
+    out = detail(context, shipment.id, price_missing=missing)
     context.db.commit()
     return out
 
