@@ -27,6 +27,7 @@ from sqlalchemy import create_engine, text  # noqa: E402
 from app.config import settings  # noqa: E402
 from app.db import SessionLocal  # noqa: E402
 from tests import factories  # noqa: E402
+from tests.shipment_helpers import ctx  # noqa: E402, F401
 
 
 @pytest.fixture(scope="session")

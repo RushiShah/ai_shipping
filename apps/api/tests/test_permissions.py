@@ -34,6 +34,27 @@ ENDPOINTS = [
         "carriers:update",
     ),
     ("delete", f"/carriers/{X}/services/{X}", None, "carriers:update"),
+    ("get", "/shipments", None, "shipments:view"),
+    ("get", f"/shipments/{X}", None, "shipments:view"),
+    (
+        "post",
+        "/shipments",
+        {
+            "project_id": X,
+            "reference": "R",
+            "mode": "road",
+            "origin_city": "A",
+            "origin_country": "IN",
+            "destination_city": "B",
+            "destination_country": "AE",
+        },
+        "shipments:create",
+    ),
+    ("patch", f"/shipments/{X}", {"version": 1}, "shipments:update"),
+    ("delete", f"/shipments/{X}", None, "shipments:delete"),
+    ("post", f"/shipments/{X}/status", {"to": "booked", "version": 1}, "shipments:update"),
+    ("post", f"/shipments/{X}/notes", {"body": "n"}, "shipments:update"),
+    ("put", f"/shipments/{X}/costs", {"costs": []}, "shipments:update"),
 ]
 
 

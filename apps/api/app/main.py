@@ -8,6 +8,7 @@ from app.db import get_db
 from app.errors import install_error_handlers
 from app.identity import admin_router, auth_router
 from app.logging import install_logging
+from app.shipments import router as shipments_router
 
 app = FastAPI(title="Logistics Intelligence API", version="0.1.0")
 install_error_handlers(app)
@@ -31,4 +32,5 @@ api.include_router(auth_router.router)
 api.include_router(admin_router.router)
 api.include_router(audit_router.router)
 api.include_router(carriers_router.router)
+api.include_router(shipments_router.router)
 app.include_router(api)
