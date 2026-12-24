@@ -5,6 +5,7 @@ from uuid import UUID
 from pydantic import Field, StringConstraints
 
 from app.identity.schemas import Schema
+from app.shipments.schemas import AddressIn, ItemIn, PackageIn, PartyIn, ShipmentIn
 
 DocType = Literal["commercial_invoice", "packing_list"]
 
@@ -63,3 +64,54 @@ class UploadOut(Schema):
     document: DocumentSummary
     set_id: UUID
     duplicate: bool  # the same file is already in this project
+
+
+class DifferenceOut(Schema):
+    check: str
+    field: str
+    left_label: str
+    left_value: str
+    right_label: str
+    right_value: str
+    reason: str
+
+
+class ShipmentRef(Schema):
+    id: UUID
+    reference: str
+
+
+class SetOut(Schema):
+    id: UUID
+    project_id: UUID
+    shipment: ShipmentRef | None
+    link_kind: str | None
+    documents: list[DocumentSummary]
+    differences: list[DifferenceOut]
+    missing_types: list[DocType]
+    blocked: str | None  # why a shipment cannot be created from this set
+
+
+class ShipmentDraft(Schema):
+    """What the documents say, to pre-fill a new shipment. The user can change any of it."""
+
+    project_id: UUID
+    origin_city: str | None
+    origin_country: str | None
+    destination_city: str | None
+    destination_country: str | None
+    declared_value: str | None
+    declared_currency: str | None
+    parties: list[PartyIn]
+    addresses: list[AddressIn]
+    items: list[ItemIn]
+    packages: list[PackageIn]
+
+
+class ShipmentFromSetIn(Schema):
+    shipment: ShipmentIn
+    acknowledged_differences: bool = False
+
+
+class LinkIn(Schema):
+    shipment_id: UUID
