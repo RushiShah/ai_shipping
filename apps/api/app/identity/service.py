@@ -326,6 +326,7 @@ def organization_out(db: Session, org: Organization) -> OrganizationOut:
         name=org.name,
         duplicate_tracking=org.settings.get("duplicate_tracking", "warn"),
         is_demo=bool(org.settings.get("is_demo")),
+        carrier_priority=org.settings.get("carrier_priority", "cost"),
     )
 
 
@@ -336,6 +337,8 @@ def update_organization(context: Context, data: OrganizationUpdateIn) -> Organiz
         org.name = data.name
     if data.duplicate_tracking is not None:
         org.settings = {**org.settings, "duplicate_tracking": data.duplicate_tracking}
+    if data.carrier_priority is not None:
+        org.settings = {**org.settings, "carrier_priority": data.carrier_priority}
     if data.stale_hours is not None:
         risk.save_stale_limits(context.db, org.id, data.stale_hours)
     updated = organization_out(context.db, org)

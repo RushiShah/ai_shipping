@@ -6,8 +6,8 @@ from fastapi import APIRouter, Depends, Query
 
 from app.identity.deps import Context, require
 from app.pagination import Page, PageParams, page_params, paginate
-from app.performance import metrics
-from app.performance.schemas import PerformanceOut
+from app.performance import compare, metrics
+from app.performance.schemas import CompareIn, CompareOut, PerformanceOut
 from app.shipments import service as shipments
 from app.shipments.models import Shipment
 from app.shipments.repository import ShipmentFilters
@@ -81,3 +81,17 @@ def get_figure_shipments(
         page=params.page,
         page_size=params.page_size,
     )
+
+
+compare_router = APIRouter(
+    prefix="/compare",
+    tags=["performance"],
+    dependencies=[Depends(require("carriers:view"))],
+)
+
+
+@compare_router.post("")
+def compare_carriers(
+    body: CompareIn, context: Context = Depends(require("shipments:view"))
+) -> CompareOut:
+    return compare.compare(context, body)

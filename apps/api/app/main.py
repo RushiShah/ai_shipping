@@ -45,6 +45,7 @@ api.include_router(audit_router.router)
 api.include_router(carriers_router.router)
 api.include_router(pricing_router.router)
 api.include_router(performance_router.router)
+api.include_router(performance_router.compare_router)
 api.include_router(csv_router.router)  # before /shipments/{id}
 api.include_router(shipments_router.router)
 api.include_router(documents_router.router)

@@ -124,15 +124,20 @@ class ProjectUpdateIn(Schema):
     is_active: bool | None = None
 
 
+CarrierPriority = Literal["cost", "speed", "reliability"]
+
+
 class OrganizationOut(Schema):
     id: UUID
     name: str
     duplicate_tracking: DuplicatePolicy
     is_demo: bool
     stale_hours: dict[Mode, int]
+    carrier_priority: CarrierPriority
 
 
 class OrganizationUpdateIn(Schema):
     name: Name | None = None
     duplicate_tracking: DuplicatePolicy | None = None
     stale_hours: dict[Mode, StaleHours] | None = None
+    carrier_priority: CarrierPriority | None = None
