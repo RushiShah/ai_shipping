@@ -25,9 +25,18 @@ def test_every_tenant_table_has_forced_rls(db_session):
 
 def shipment(org_id, project_id, **extra):
     return Shipment(
-        organization_id=org_id, project_id=project_id, reference="R-1", mode="road",
-        status="draft", origin_city="Pune", origin_country="IN", destination_city="Dubai",
-        destination_country="AE", data_origin="manual", planned_pickup=date(2026, 1, 1), **extra,
+        organization_id=org_id,
+        project_id=project_id,
+        reference="R-1",
+        mode="road",
+        status="draft",
+        origin_city="Pune",
+        origin_country="IN",
+        destination_city="Dubai",
+        destination_country="AE",
+        data_origin="manual",
+        planned_pickup=date(2026, 1, 1),
+        **extra,
     )
 
 

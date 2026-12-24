@@ -22,6 +22,18 @@ ENDPOINTS = [
     ("get", "/organization", None, "organization:view"),
     ("patch", "/organization", {"name": "Renamed"}, "organization:update"),
     ("get", "/audit-logs", None, "audit:view"),
+    ("get", "/carriers", None, "carriers:view"),
+    ("get", f"/carriers/{X}", None, "carriers:view"),
+    ("post", "/carriers", {"name": "C", "code": "C", "modes": ["road"]}, "carriers:create"),
+    ("patch", f"/carriers/{X}", {"name": "D"}, "carriers:update"),
+    ("delete", f"/carriers/{X}", None, "carriers:delete"),
+    (
+        "post",
+        f"/carriers/{X}/services",
+        {"name": "S", "mode": "road", "service_level": "std", "transit_days": 2},
+        "carriers:update",
+    ),
+    ("delete", f"/carriers/{X}/services/{X}", None, "carriers:update"),
 ]
 
 
