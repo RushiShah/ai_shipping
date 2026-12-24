@@ -1,4 +1,5 @@
 import os
+import tempfile
 
 os.environ["DATABASE_URL"] = (
     "postgresql+psycopg://logistics_app:app_dev@127.0.0.1:5433/logistics_test"
@@ -6,6 +7,10 @@ os.environ["DATABASE_URL"] = (
 os.environ["MIGRATION_DATABASE_URL"] = (
     "postgresql+psycopg://logistics_owner:owner_dev@127.0.0.1:5433/logistics_test"
 )
+os.environ["WORKER_DATABASE_URL"] = (
+    "postgresql+psycopg://logistics_worker:worker_dev@127.0.0.1:5433/logistics_test"
+)
+os.environ["DOCUMENT_STORAGE_DIR"] = tempfile.mkdtemp(prefix="documents-test-")
 os.environ["ENV"] = "test"
 os.environ["DEMO_SHIPMENTS"] = "40"
 

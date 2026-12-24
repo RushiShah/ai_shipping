@@ -1,3 +1,5 @@
+from pathlib import Path
+
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -9,6 +11,11 @@ class Settings(BaseSettings):
     migration_database_url: str = (
         "postgresql+psycopg://logistics_owner:owner_dev@127.0.0.1:5433/logistics"
     )
+    worker_database_url: str = (
+        "postgresql+psycopg://logistics_worker:worker_dev@127.0.0.1:5433/logistics"
+    )
+    document_storage_dir: Path = Path(__file__).resolve().parents[3] / "var" / "documents"
+    document_retry_delays: list[int] = [10, 60]
     env: str = "local"
     cookie_secure: bool = True
     demo_password: str = "DemoPass!2026"

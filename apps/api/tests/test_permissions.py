@@ -80,3 +80,13 @@ def test_anonymous_gets_401_everywhere(client):
     for method, path, body, _ in ENDPOINTS:
         kwargs = {"json": body} if body is not None else {}
         assert client.request(method, API + path, **kwargs).status_code == 401, path
+
+
+def test_document_permissions_match_the_design():
+    def held(template):
+        return {p for p in ROLE_TEMPLATES[template] if p.startswith("documents:")}
+
+    everything = {f"documents:{a}" for a in ("view", "create", "update", "delete")}
+    assert held("org_admin") == held("ops_manager") == everything
+    assert held("operator") == held("compliance") == everything - {"documents:delete"}
+    assert held("finance") == held("viewer") == {"documents:view"}

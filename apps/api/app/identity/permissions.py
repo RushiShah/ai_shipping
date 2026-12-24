@@ -9,6 +9,7 @@ _ACTIONS: dict[str, tuple[str, ...]] = {
     "carriers": ("view", "create", "update", "delete"),
     "shipments": ("view", "create", "update", "delete", "cancel", "export"),
     "dashboard": ("view",),
+    "documents": ("view", "create", "update", "delete"),
     "demo": ("execute",),
 }
 
@@ -19,20 +20,24 @@ def _module(name: str) -> set[str]:
     return {p for p in ALL if p.startswith(f"{name}:")}
 
 
-_READ = {"carriers:view", "dashboard:view", "projects:view"}
+_READ = {"carriers:view", "dashboard:view", "documents:view", "projects:view"}
+_REVIEW = {"documents:create", "documents:update"}
 
 ROLE_TEMPLATES: dict[str, frozenset[str]] = {
     "org_admin": ALL,
     "ops_manager": frozenset(
         _module("shipments")
+        | _module("documents")
         | _READ
         | {"carriers:create", "carriers:update", "users:view", "organization:view", "audit:view"}
     ),
     "operator": frozenset(
-        _READ | {"shipments:view", "shipments:create", "shipments:update", "shipments:export"}
+        _READ
+        | _REVIEW
+        | {"shipments:view", "shipments:create", "shipments:update", "shipments:export"}
     ),
     "finance": frozenset(_READ | {"shipments:view", "shipments:export"}),
-    "compliance": frozenset(_READ | {"shipments:view", "shipments:export"}),
+    "compliance": frozenset(_READ | _REVIEW | {"shipments:view", "shipments:export"}),
     "viewer": frozenset(_READ | {"shipments:view"}),
 }
 

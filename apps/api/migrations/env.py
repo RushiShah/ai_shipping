@@ -3,6 +3,7 @@ from sqlalchemy import create_engine
 
 import app.audit.models  # noqa: F401
 import app.carriers.models  # noqa: F401
+import app.documents.models  # noqa: F401
 import app.identity.models  # noqa: F401
 import app.shipments.models  # noqa: F401
 import app.tracking.models  # noqa: F401
