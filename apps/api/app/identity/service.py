@@ -35,9 +35,11 @@ from app.identity.schemas import (
 )
 
 
-def create_organization(db: Session, name: str, settings: dict | None = None) -> Organization:
+def create_organization(
+    db: Session, name: str, settings: dict | None = None, *, org_id: UUID | None = None
+) -> Organization:
     """Create an organization with its template roles. Sets the session context to it."""
-    org_id = uuid4()
+    org_id = org_id or uuid4()
     set_context(db, org_id=org_id)
     org = Organization(id=org_id, name=name, settings=settings or {})
     db.add(org)
