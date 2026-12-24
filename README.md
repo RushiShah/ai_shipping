@@ -64,6 +64,21 @@ Upload `matching-invoice.pdf` with `matching-packing-list.pdf` for the straight 
 `differences-` pair to see disagreements. Any other PDF or image fails to read and can be
 entered by hand. Uploaded files are kept in `var/documents` (`DOCUMENT_STORAGE_DIR`).
 
+## Delay risk
+
+All tracking is **simulated**. Fixed rules (not a trained model) add points for a missed step
+of the carrier's timeline, a hold or exception, silence, a pickup that is nearly due, a long
+wait, and a carrier's poor record. 30 points is Medium, 60 is High; Medium or High counts as
+"At risk" unless the shipment is already delayed. A warning is not a carrier commitment.
+
+A shipment the carrier holds counts as quiet after 24 h (parcel, air), 48 h (road) or 120 h
+(ocean). An organization administrator can change these. Each change is checked at once; the
+background worker rechecks every organization every 15 minutes, so **the worker must be
+running** (`python -m app.devserver` starts it).
+
+An existing database needs `cd apps/api && uv run alembic upgrade head`. Shipments are then
+checked by the first sweep. The demo's quiet and stuck shipments appear after "Reset demo data".
+
 ## Demo sign-ins
 
 Password for all of them: `DemoPass!2026` (change it with `DEMO_PASSWORD` before seeding).
