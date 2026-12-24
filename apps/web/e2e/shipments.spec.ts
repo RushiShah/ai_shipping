@@ -83,3 +83,19 @@ test("an administrator sees the carriers and their services", async ({ page }) =
   await expect(page.getByText("Priority Parcel")).toBeVisible();
   await expect(combo(page, "Mode")).toBeVisible();
 });
+
+test("typed filters survive the option lists arriving late", async ({ page }) => {
+  await signIn(page, "operator@northwind.example");
+  let release = () => {};
+  const held = new Promise<void>((resolve) => (release = resolve));
+  await page.route(/\/api\/v1\/carriers/, async (route) => {
+    await held;
+    await route.continue();
+  });
+  await page.goto("/shipments");
+  const search = page.getByRole("textbox", { name: "Reference or tracking" });
+  await search.fill("typed early");
+  release();
+  await expect(combo(page, "Carrier").getByRole("option")).not.toHaveCount(1);
+  await expect(search).toHaveValue("typed early");
+});

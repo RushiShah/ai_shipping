@@ -69,7 +69,11 @@ function View({ shipment, reload }: { shipment: Shipment; reload: () => void }) 
       <div className="flex flex-wrap items-center gap-2">
         <span className="text-lg font-semibold">{shipment.reference}</span>
         <StatusBadge status={shipment.status} />
-        <FlagBadges delayed={shipment.is_delayed} atRisk={shipment.is_at_risk} />
+        <FlagBadges
+          status={shipment.status}
+          delayed={shipment.is_delayed}
+          atRisk={shipment.is_at_risk}
+        />
         <Badge variant="outline">Source: {label(shipment.data_origin)}</Badge>
       </div>
       {shipment.warnings?.map((warning) => (

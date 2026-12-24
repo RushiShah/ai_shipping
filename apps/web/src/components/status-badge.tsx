@@ -13,10 +13,18 @@ export function StatusBadge({ status }: { status: string }) {
   return <Badge variant={variant}>{label(status)}</Badge>;
 }
 
-export function FlagBadges({ delayed, atRisk }: { delayed: boolean; atRisk: boolean }) {
+export function FlagBadges({
+  status,
+  delayed,
+  atRisk,
+}: {
+  status: string;
+  delayed: boolean;
+  atRisk: boolean;
+}) {
   return (
     <>
-      {delayed && <Badge variant="destructive">Delayed</Badge>}
+      {delayed && status !== "delayed" && <Badge variant="destructive">Delayed</Badge>}
       {atRisk && (
         <Badge
           variant="outline"

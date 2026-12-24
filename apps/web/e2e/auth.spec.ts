@@ -15,7 +15,7 @@ test("admin creates a user, sees it audited, and the user must change password",
 }) => {
   const email = `e2e-${Date.now()}@northwind.example`;
   await signIn(page, "org_admin@northwind.example");
-  await expect(page.getByText("Demo data")).toBeVisible();
+  await expect(page.getByText("Demo data", { exact: true })).toBeVisible();
 
   await page.getByRole("link", { name: "Users" }).click();
   await page.getByLabel("Email").fill(email);

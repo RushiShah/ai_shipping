@@ -12,9 +12,12 @@ import { useLoad } from "@/lib/use-load";
 export function ShipmentFilters({
   value,
   onChange,
+  attention = true,
 }: {
   value: Filters;
   onChange: (filters: Filters) => void;
+  /** The dashboard shows attention counts as tiles, so it does not filter by them. */
+  attention?: boolean;
 }) {
   const { can } = useSession();
   const carriers = useLoad<Schemas["Page_CarrierOut_"]>("/carriers", { page_size: 100 });
@@ -46,7 +49,9 @@ export function ShipmentFilters({
     options: [string, string][],
   ) => (
     <Field label={title}>
-      <select name={name} className={selectClass} defaultValue={current ?? ""}>
+      {/* Rebuilt when its options arrive, so the current value can be selected. Only the
+          list is rebuilt: anything typed elsewhere in the form is kept. */}
+      <select key={options.length} name={name} className={selectClass} defaultValue={current ?? ""}>
         <option value="">Any</option>
         {options.map(([option, text]) => (
           <option key={option} value={option}>
@@ -57,15 +62,15 @@ export function ShipmentFilters({
     </Field>
   );
 
-  // Remount when the filters or the option lists change, so the fields show the current values.
-  const key = `${JSON.stringify(value)}:${carriers.loading}:${projects.loading}`;
+  // Remount when the applied filters change, so the fields show them.
   return (
-    <form key={key} onSubmit={submit} className="mb-4 flex flex-wrap items-end gap-3">
+    <form key={JSON.stringify(value)} onSubmit={submit} className="mb-4 flex flex-wrap items-end gap-3">
       <Field label="Reference or tracking">
         <Input name="q" defaultValue={value.q} />
       </Field>
       {select("status", "Status", value.status?.[0], STATUSES.map((s) => [s, label(s)]))}
-      {select("flag", "Attention", value.flag, FLAGS.map((f) => [f, label(f)]))}
+      {attention &&
+        select("flag", "Attention", value.flag, FLAGS.map((f) => [f, label(f)]))}
       {select("mode", "Mode", value.mode, MODES.map((m) => [m, label(m)]))}
       {can("carriers:view") &&
         select(
