@@ -1,0 +1,12 @@
+.superpowers/
+.env
+node_modules/
+.venv/
+__pycache__/
+.next/
+*.pyc
+test-results/
+playwright-report/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
