@@ -30,6 +30,7 @@ class CarrierService(TenantRow, Base):
     mode: Mapped[str] = mapped_column(String(20))
     service_level: Mapped[str] = mapped_column(String(50))
     transit_days: Mapped[int]
+    is_active: Mapped[bool] = mapped_column(default=True, server_default="true")
     __table_args__ = (
         UniqueConstraint("id", "organization_id"),
         UniqueConstraint("carrier_id", "name"),
