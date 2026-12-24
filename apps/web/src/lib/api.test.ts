@@ -60,3 +60,16 @@ describe("api", () => {
     expect(handler).toHaveBeenCalledTimes(1);
   });
 });
+
+describe("api uploads", () => {
+  it("sends FormData as is, so the browser sets the boundary", async () => {
+    setCsrfToken("token-2");
+    const fetchMock = respond(200, {});
+    const form = new FormData();
+    await api("/shipments/import", { method: "POST", body: form });
+    const init = fetchMock.mock.calls[0][1];
+    expect(init.body).toBe(form);
+    expect(init.headers["Content-Type"]).toBeUndefined();
+    expect(init.headers["X-CSRF-Token"]).toBe("token-2");
+  });
+});

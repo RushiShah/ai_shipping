@@ -35,12 +35,12 @@ test("admin creates a user, sees it audited, and the user must change password",
   await other.getByLabel("New password", { exact: true }).fill("A-much-longer-pass");
   await other.getByLabel("Repeat new password").fill("A-much-longer-pass");
   await other.getByRole("button", { name: "Change password" }).click();
-  await expect(other.getByRole("heading", { name: "Overview" })).toBeVisible();
+  await expect(other.getByRole("heading", { name: "Control Tower" })).toBeVisible();
 });
 
 test("viewer sees no Administration and is refused the users page", async ({ page }) => {
   await signIn(page, "viewer@northwind.example");
-  await expect(page.getByRole("heading", { name: "Overview" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Control Tower" })).toBeVisible();
   await expect(page.getByRole("link", { name: "Users" })).toHaveCount(0);
   await page.goto("/admin/users");
   await expect(page.getByText("You do not have access to this page.")).toBeVisible();

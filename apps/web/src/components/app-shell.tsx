@@ -7,7 +7,14 @@ import type { Me } from "@/lib/me";
 type Item = { href: string; label: string; permission?: string };
 
 const SECTIONS: { title: string; items: Item[] }[] = [
-  { title: "Operations", items: [{ href: "/", label: "Overview" }] },
+  {
+    title: "Operations",
+    items: [
+      { href: "/", label: "Control Tower" },
+      { href: "/shipments", label: "Shipments", permission: "shipments:view" },
+      { href: "/carriers", label: "Carriers", permission: "carriers:view" },
+    ],
+  },
   {
     title: "Administration",
     items: [
@@ -55,7 +62,12 @@ export function AppShell({
                     <li key={item.href}>
                       <Link
                         href={item.href}
-                        aria-current={pathname === item.href ? "page" : undefined}
+                        aria-current={
+                          pathname === item.href ||
+                          (item.href !== "/" && pathname.startsWith(`${item.href}/`))
+                            ? "page"
+                            : undefined
+                        }
                         className="block rounded px-2 py-1 text-sm hover:bg-muted aria-[current=page]:bg-muted aria-[current=page]:font-medium"
                       >
                         {item.label}

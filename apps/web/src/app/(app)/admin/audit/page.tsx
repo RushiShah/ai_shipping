@@ -9,7 +9,16 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import type { Schemas } from "@/lib/me";
 import { useLoad } from "@/lib/use-load";
 
-const TYPES = ["membership", "role", "project", "organization", "user"];
+const TYPES = [
+  "shipment",
+  "carrier",
+  "membership",
+  "role",
+  "project",
+  "organization",
+  "user",
+  "demo",
+];
 
 export default function AuditPage() {
   return (

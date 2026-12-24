@@ -30,7 +30,8 @@ type Init = {
 export async function api<T>(path: string, init: Init = {}): Promise<T> {
   const method = init.method ?? "GET";
   const headers: Record<string, string> = {};
-  if (init.body !== undefined) headers["Content-Type"] = "application/json";
+  const isForm = init.body instanceof FormData;
+  if (init.body !== undefined && !isForm) headers["Content-Type"] = "application/json";
   if (method !== "GET" && csrfToken) headers["X-CSRF-Token"] = csrfToken;
 
   const params = new URLSearchParams();
@@ -43,7 +44,11 @@ export async function api<T>(path: string, init: Init = {}): Promise<T> {
     method,
     headers,
     credentials: "same-origin",
-    body: init.body === undefined ? undefined : JSON.stringify(init.body),
+    body: isForm
+      ? (init.body as FormData)
+      : init.body === undefined
+        ? undefined
+        : JSON.stringify(init.body),
   });
   if (response.ok) {
     return (response.status === 204 ? undefined : await response.json()) as T;

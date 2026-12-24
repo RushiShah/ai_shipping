@@ -280,10 +280,301 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/carriers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Carriers */
+        get: operations["list_carriers_api_v1_carriers_get"];
+        put?: never;
+        /** Create Carrier */
+        post: operations["create_carrier_api_v1_carriers_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/carriers/{carrier_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Carrier */
+        get: operations["get_carrier_api_v1_carriers__carrier_id__get"];
+        put?: never;
+        post?: never;
+        /** Delete Carrier */
+        delete: operations["delete_carrier_api_v1_carriers__carrier_id__delete"];
+        options?: never;
+        head?: never;
+        /** Update Carrier */
+        patch: operations["update_carrier_api_v1_carriers__carrier_id__patch"];
+        trace?: never;
+    };
+    "/api/v1/carriers/{carrier_id}/services": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Add Service */
+        post: operations["add_service_api_v1_carriers__carrier_id__services_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/carriers/{carrier_id}/services/{service_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Delete Service */
+        delete: operations["delete_service_api_v1_carriers__carrier_id__services__service_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/shipments/export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Export Shipments */
+        get: operations["export_shipments_api_v1_shipments_export_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/shipments/import-template": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Import Template */
+        get: operations["import_template_api_v1_shipments_import_template_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/shipments/import": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Import Shipments */
+        post: operations["import_shipments_api_v1_shipments_import_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/shipments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Shipments */
+        get: operations["list_shipments_api_v1_shipments_get"];
+        put?: never;
+        /** Create Shipment */
+        post: operations["create_shipment_api_v1_shipments_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/shipments/{shipment_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Shipment */
+        get: operations["get_shipment_api_v1_shipments__shipment_id__get"];
+        put?: never;
+        post?: never;
+        /** Delete Shipment */
+        delete: operations["delete_shipment_api_v1_shipments__shipment_id__delete"];
+        options?: never;
+        head?: never;
+        /** Update Shipment */
+        patch: operations["update_shipment_api_v1_shipments__shipment_id__patch"];
+        trace?: never;
+    };
+    "/api/v1/shipments/{shipment_id}/status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Change Status */
+        post: operations["change_status_api_v1_shipments__shipment_id__status_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/shipments/{shipment_id}/notes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Add Note */
+        post: operations["add_note_api_v1_shipments__shipment_id__notes_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/shipments/{shipment_id}/costs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Set Costs */
+        put: operations["set_costs_api_v1_shipments__shipment_id__costs_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/demo/simulate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Simulate */
+        post: operations["simulate_api_v1_demo_simulate_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/demo/reset": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Reset */
+        post: operations["reset_api_v1_demo_reset_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/dashboard": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Dashboard */
+        get: operations["get_dashboard_api_v1_dashboard_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /** AddressIn */
+        AddressIn: {
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "pickup" | "delivery";
+            /** Line1 */
+            line1: string;
+            /**
+             * City
+             * @default
+             */
+            city: string;
+            /**
+             * Region
+             * @default
+             */
+            region: string;
+            /**
+             * Postal Code
+             * @default
+             */
+            postal_code: string;
+            /**
+             * Country
+             * @default
+             */
+            country: string;
+        };
         /** AuditOut */
         AuditOut: {
             /**
@@ -315,10 +606,293 @@ export interface components {
                 [key: string]: unknown;
             } | null;
         };
+        /** Body_import_shipments_api_v1_shipments_import_post */
+        Body_import_shipments_api_v1_shipments_import_post: {
+            /**
+             * File
+             * Format: binary
+             */
+            file: string;
+        };
+        /** CarrierIn */
+        CarrierIn: {
+            /** Name */
+            name: string;
+            /** Code */
+            code: string;
+            /** Modes */
+            modes: ("parcel" | "road" | "air" | "ocean")[];
+            /**
+             * Service Regions
+             * @default
+             */
+            service_regions: string;
+            /**
+             * Contact Name
+             * @default
+             */
+            contact_name: string;
+            /**
+             * Contact Email
+             * @default
+             */
+            contact_email: string;
+        };
+        /** CarrierOut */
+        CarrierOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Name */
+            name: string;
+            /** Code */
+            code: string;
+            /** Modes */
+            modes: string[];
+            /** Service Regions */
+            service_regions: string;
+            /** Contact Name */
+            contact_name: string;
+            /** Contact Email */
+            contact_email: string;
+            /** Is Active */
+            is_active: boolean;
+            /**
+             * Services
+             * @default []
+             */
+            services: components["schemas"]["ServiceOut"][];
+        };
+        /** CarrierSummary */
+        CarrierSummary: {
+            /** Carrier Id */
+            carrier_id: string | null;
+            /** Name */
+            name: string;
+            /** Shipments */
+            shipments: number;
+            /** Delivered */
+            delivered: number;
+            /** On Time Rate */
+            on_time_rate: number | null;
+            /** Delayed */
+            delayed: number;
+        };
+        /** CarrierUpdateIn */
+        CarrierUpdateIn: {
+            /** Name */
+            name?: string | null;
+            /** Modes */
+            modes?: ("parcel" | "road" | "air" | "ocean")[] | null;
+            /** Service Regions */
+            service_regions?: string | null;
+            /** Contact Name */
+            contact_name?: string | null;
+            /** Contact Email */
+            contact_email?: string | null;
+            /** Is Active */
+            is_active?: boolean | null;
+        };
+        /** Cost */
+        Cost: {
+            /** Month */
+            month: string;
+            /** Currency */
+            currency: string;
+            /** Amount */
+            amount: string;
+        };
+        /** CostIn */
+        "CostIn-Input": {
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "quoted" | "estimated" | "actual";
+            /** Amount */
+            amount: number | string;
+            /** Currency */
+            currency: string;
+        };
+        /** CostIn */
+        "CostIn-Output": {
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "quoted" | "estimated" | "actual";
+            /** Amount */
+            amount: string;
+            /** Currency */
+            currency: string;
+        };
+        /** CostsIn */
+        CostsIn: {
+            /** Costs */
+            costs: components["schemas"]["CostIn-Input"][];
+        };
+        /** Counts */
+        Counts: {
+            /** Total */
+            total: number;
+            /** By Status */
+            by_status: {
+                [key: string]: number;
+            };
+            /** In Transit */
+            in_transit: number;
+            /** Delivered */
+            delivered: number;
+            /** Pending Pickup */
+            pending_pickup: number;
+            /** Delayed */
+            delayed: number;
+            /** At Risk */
+            at_risk: number;
+            /** Exception */
+            exception: number;
+        };
+        /** Dashboard */
+        Dashboard: {
+            counts: components["schemas"]["Counts"];
+            on_time: components["schemas"]["OnTime"];
+            /** Monthly */
+            monthly: components["schemas"]["Month"][];
+            /** Costs */
+            costs: components["schemas"]["Cost"][];
+            /** Carriers */
+            carriers: components["schemas"]["CarrierSummary"][];
+            /** Recent Events */
+            recent_events: components["schemas"]["RecentEvent"][];
+            /** Locations */
+            locations: components["schemas"]["Location"][];
+        };
+        /** EstimateOut */
+        EstimateOut: {
+            /**
+             * Estimated Delivery
+             * Format: date
+             */
+            estimated_delivery: string;
+            /** Source */
+            source: string;
+            /**
+             * Set At
+             * Format: date-time
+             */
+            set_at: string;
+        };
+        /** EventOut */
+        EventOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Event Time
+             * Format: date-time
+             */
+            event_time: string;
+            /**
+             * Received At
+             * Format: date-time
+             */
+            received_at: string;
+            /** Code */
+            code: string;
+            /** Description */
+            description: string;
+            /** City */
+            city: string;
+            /** Country */
+            country: string;
+            /** Source */
+            source: string;
+            /** Applied */
+            applied: boolean;
+        };
         /** HTTPValidationError */
         HTTPValidationError: {
             /** Detail */
             detail?: components["schemas"]["ValidationError"][];
+        };
+        /** HistoryOut */
+        HistoryOut: {
+            /** From Status */
+            from_status: string | null;
+            /** To Status */
+            to_status: string;
+            /**
+             * Changed At
+             * Format: date-time
+             */
+            changed_at: string;
+            /** Source */
+            source: string;
+        };
+        /** ImportResult */
+        ImportResult: {
+            /** Total Rows */
+            total_rows: number;
+            /** Valid Rows */
+            valid_rows: number;
+            /** Created */
+            created: number;
+            /** Errors */
+            errors: components["schemas"]["RowError"][];
+        };
+        /** ItemIn */
+        "ItemIn-Input": {
+            /** Description */
+            description: string;
+            /** Quantity */
+            quantity: number;
+            /** Unit Value */
+            unit_value?: number | string | null;
+            /** Currency */
+            currency?: string | null;
+            /**
+             * Country Of Origin
+             * @default
+             */
+            country_of_origin: string;
+        };
+        /** ItemIn */
+        "ItemIn-Output": {
+            /** Description */
+            description: string;
+            /** Quantity */
+            quantity: number;
+            /** Unit Value */
+            unit_value?: string | null;
+            /** Currency */
+            currency?: string | null;
+            /**
+             * Country Of Origin
+             * @default
+             */
+            country_of_origin: string;
+        };
+        /** Location */
+        Location: {
+            /**
+             * Shipment Id
+             * Format: uuid
+             */
+            shipment_id: string;
+            /** Reference */
+            reference: string;
+            /** Status */
+            status: string;
+            /** City */
+            city: string;
+            /** Lat */
+            lat: number;
+            /** Lng */
+            lng: number;
         };
         /** LoginIn */
         LoginIn: {
@@ -409,6 +983,48 @@ export interface components {
             /** Project Ids */
             project_ids?: string[] | null;
         };
+        /** Month */
+        Month: {
+            /** Month */
+            month: string;
+            /** Shipments */
+            shipments: number;
+            /** Delivered */
+            delivered: number;
+            /** On Time */
+            on_time: number;
+        };
+        /** NoteIn */
+        NoteIn: {
+            /** Body */
+            body: string;
+        };
+        /** NoteOut */
+        NoteOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Author Name */
+            author_name: string | null;
+            /** Body */
+            body: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+        };
+        /** OnTime */
+        OnTime: {
+            /** Rate */
+            rate: number | null;
+            /** On Time */
+            on_time: number;
+            /** Delivered */
+            delivered: number;
+        };
         /** OrganizationOut */
         OrganizationOut: {
             /**
@@ -443,10 +1059,61 @@ export interface components {
             /** Duplicate Tracking */
             duplicate_tracking?: ("warn" | "block") | null;
         };
+        /** PackageIn */
+        "PackageIn-Input": {
+            /** Count */
+            count: number;
+            /** Weight */
+            weight: number | string;
+            /**
+             * Weight Unit
+             * @enum {string}
+             */
+            weight_unit: "kg" | "lb";
+            /** Length */
+            length?: number | string | null;
+            /** Width */
+            width?: number | string | null;
+            /** Height */
+            height?: number | string | null;
+            /** Dimension Unit */
+            dimension_unit?: ("cm" | "in") | null;
+        };
+        /** PackageIn */
+        "PackageIn-Output": {
+            /** Count */
+            count: number;
+            /** Weight */
+            weight: string;
+            /**
+             * Weight Unit
+             * @enum {string}
+             */
+            weight_unit: "kg" | "lb";
+            /** Length */
+            length?: string | null;
+            /** Width */
+            width?: string | null;
+            /** Height */
+            height?: string | null;
+            /** Dimension Unit */
+            dimension_unit?: ("cm" | "in") | null;
+        };
         /** Page[AuditOut] */
         Page_AuditOut_: {
             /** Items */
             items: components["schemas"]["AuditOut"][];
+            /** Total */
+            total: number;
+            /** Page */
+            page: number;
+            /** Page Size */
+            page_size: number;
+        };
+        /** Page[CarrierOut] */
+        Page_CarrierOut_: {
+            /** Items */
+            items: components["schemas"]["CarrierOut"][];
             /** Total */
             total: number;
             /** Page */
@@ -487,6 +1154,42 @@ export interface components {
             /** Page Size */
             page_size: number;
         };
+        /** Page[ShipmentOut] */
+        Page_ShipmentOut_: {
+            /** Items */
+            items: components["schemas"]["ShipmentOut"][];
+            /** Total */
+            total: number;
+            /** Page */
+            page: number;
+            /** Page Size */
+            page_size: number;
+        };
+        /** PartyIn */
+        PartyIn: {
+            /**
+             * Role
+             * @enum {string}
+             */
+            role: "shipper" | "consignee";
+            /** Name */
+            name: string;
+            /**
+             * Contact
+             * @default
+             */
+            contact: string;
+            /**
+             * Email
+             * @default
+             */
+            email: string;
+            /**
+             * Phone
+             * @default
+             */
+            phone: string;
+        };
         /** PasswordChangeIn */
         PasswordChangeIn: {
             /** Current Password */
@@ -518,6 +1221,25 @@ export interface components {
             /** Is Active */
             is_active?: boolean | null;
         };
+        /** RecentEvent */
+        RecentEvent: {
+            /**
+             * Shipment Id
+             * Format: uuid
+             */
+            shipment_id: string;
+            /** Reference */
+            reference: string;
+            /**
+             * Event Time
+             * Format: date-time
+             */
+            event_time: string;
+            /** Description */
+            description: string;
+            /** Source */
+            source: string;
+        };
         /** RoleCreateIn */
         RoleCreateIn: {
             /** Name */
@@ -544,6 +1266,15 @@ export interface components {
             /** Permissions */
             permissions: string[];
         };
+        /** RowError */
+        RowError: {
+            /** Row */
+            row: number;
+            /** Column */
+            column: string;
+            /** Message */
+            message: string;
+        };
         /** SelectOrganizationIn */
         SelectOrganizationIn: {
             /**
@@ -551,6 +1282,322 @@ export interface components {
              * Format: uuid
              */
             organization_id: string;
+        };
+        /** ServiceIn */
+        ServiceIn: {
+            /** Name */
+            name: string;
+            /**
+             * Mode
+             * @enum {string}
+             */
+            mode: "parcel" | "road" | "air" | "ocean";
+            /** Service Level */
+            service_level: string;
+            /** Transit Days */
+            transit_days: number;
+        };
+        /** ServiceOut */
+        ServiceOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Name */
+            name: string;
+            /** Mode */
+            mode: string;
+            /** Service Level */
+            service_level: string;
+            /** Transit Days */
+            transit_days: number;
+        };
+        /** ShipmentDetail */
+        ShipmentDetail: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Reference */
+            reference: string;
+            /** Tracking Number */
+            tracking_number: string;
+            /**
+             * Project Id
+             * Format: uuid
+             */
+            project_id: string;
+            /** Project Name */
+            project_name: string;
+            /** Mode */
+            mode: string;
+            /** Service Level */
+            service_level: string;
+            /** Status */
+            status: string;
+            /** Carrier Id */
+            carrier_id: string | null;
+            /** Carrier Name */
+            carrier_name: string | null;
+            /** Origin City */
+            origin_city: string;
+            /** Origin Country */
+            origin_country: string;
+            /** Destination City */
+            destination_city: string;
+            /** Destination Country */
+            destination_country: string;
+            /** Planned Pickup */
+            planned_pickup: string | null;
+            /** Estimated Delivery */
+            estimated_delivery: string | null;
+            /** Actual Delivery */
+            actual_delivery: string | null;
+            /** Data Origin */
+            data_origin: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Version */
+            version: number;
+            /** Is Delayed */
+            is_delayed: boolean;
+            /** Is At Risk */
+            is_at_risk: boolean;
+            /** Carrier Service Id */
+            carrier_service_id: string | null;
+            /** Declared Value */
+            declared_value: string | null;
+            /** Declared Currency */
+            declared_currency: string | null;
+            /** Parties */
+            parties: components["schemas"]["PartyIn"][];
+            /** Addresses */
+            addresses: components["schemas"]["AddressIn"][];
+            /** Items */
+            items: components["schemas"]["ItemIn-Output"][];
+            /** Packages */
+            packages: components["schemas"]["PackageIn-Output"][];
+            /** Notes */
+            notes: components["schemas"]["NoteOut"][];
+            /** Costs */
+            costs: components["schemas"]["CostIn-Output"][];
+            /** Estimates */
+            estimates: components["schemas"]["EstimateOut"][];
+            /** Events */
+            events: components["schemas"]["EventOut"][];
+            /** History */
+            history: components["schemas"]["HistoryOut"][];
+            /** Allowed Transitions */
+            allowed_transitions: string[];
+            /**
+             * Warnings
+             * @default []
+             */
+            warnings: string[];
+        };
+        /** ShipmentIn */
+        ShipmentIn: {
+            /**
+             * Project Id
+             * Format: uuid
+             */
+            project_id: string;
+            /** Reference */
+            reference: string;
+            /**
+             * Tracking Number
+             * @default
+             */
+            tracking_number: string;
+            /**
+             * Mode
+             * @enum {string}
+             */
+            mode: "parcel" | "road" | "air" | "ocean";
+            /**
+             * Service Level
+             * @default
+             */
+            service_level: string;
+            /** Carrier Id */
+            carrier_id?: string | null;
+            /** Carrier Service Id */
+            carrier_service_id?: string | null;
+            /** Origin City */
+            origin_city: string;
+            /** Origin Country */
+            origin_country: string;
+            /** Destination City */
+            destination_city: string;
+            /** Destination Country */
+            destination_country: string;
+            /** Planned Pickup */
+            planned_pickup?: string | null;
+            /** Estimated Delivery */
+            estimated_delivery?: string | null;
+            /** Declared Value */
+            declared_value?: number | string | null;
+            /** Declared Currency */
+            declared_currency?: string | null;
+            /**
+             * Parties
+             * @default []
+             */
+            parties: components["schemas"]["PartyIn"][];
+            /**
+             * Addresses
+             * @default []
+             */
+            addresses: components["schemas"]["AddressIn"][];
+            /**
+             * Items
+             * @default []
+             */
+            items: components["schemas"]["ItemIn-Input"][];
+            /**
+             * Packages
+             * @default []
+             */
+            packages: components["schemas"]["PackageIn-Input"][];
+        };
+        /** ShipmentOut */
+        ShipmentOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Reference */
+            reference: string;
+            /** Tracking Number */
+            tracking_number: string;
+            /**
+             * Project Id
+             * Format: uuid
+             */
+            project_id: string;
+            /** Project Name */
+            project_name: string;
+            /** Mode */
+            mode: string;
+            /** Service Level */
+            service_level: string;
+            /** Status */
+            status: string;
+            /** Carrier Id */
+            carrier_id: string | null;
+            /** Carrier Name */
+            carrier_name: string | null;
+            /** Origin City */
+            origin_city: string;
+            /** Origin Country */
+            origin_country: string;
+            /** Destination City */
+            destination_city: string;
+            /** Destination Country */
+            destination_country: string;
+            /** Planned Pickup */
+            planned_pickup: string | null;
+            /** Estimated Delivery */
+            estimated_delivery: string | null;
+            /** Actual Delivery */
+            actual_delivery: string | null;
+            /** Data Origin */
+            data_origin: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Version */
+            version: number;
+            /** Is Delayed */
+            is_delayed: boolean;
+            /** Is At Risk */
+            is_at_risk: boolean;
+        };
+        /** ShipmentUpdateIn */
+        ShipmentUpdateIn: {
+            /** Version */
+            version: number;
+            /** Project Id */
+            project_id?: string | null;
+            /** Reference */
+            reference?: string | null;
+            /** Tracking Number */
+            tracking_number?: string | null;
+            /** Mode */
+            mode?: ("parcel" | "road" | "air" | "ocean") | null;
+            /** Service Level */
+            service_level?: string | null;
+            /** Carrier Id */
+            carrier_id?: string | null;
+            /** Carrier Service Id */
+            carrier_service_id?: string | null;
+            /** Origin City */
+            origin_city?: string | null;
+            /** Origin Country */
+            origin_country?: string | null;
+            /** Destination City */
+            destination_city?: string | null;
+            /** Destination Country */
+            destination_country?: string | null;
+            /** Planned Pickup */
+            planned_pickup?: string | null;
+            /** Estimated Delivery */
+            estimated_delivery?: string | null;
+            /** Declared Value */
+            declared_value?: number | string | null;
+            /** Declared Currency */
+            declared_currency?: string | null;
+            /** Parties */
+            parties?: components["schemas"]["PartyIn"][] | null;
+            /** Addresses */
+            addresses?: components["schemas"]["AddressIn"][] | null;
+            /** Items */
+            items?: components["schemas"]["ItemIn-Input"][] | null;
+            /** Packages */
+            packages?: components["schemas"]["PackageIn-Input"][] | null;
+        };
+        /** SimulateIn */
+        SimulateIn: {
+            /**
+             * Steps
+             * @default 1
+             */
+            steps: number;
+        };
+        /** SimulateOut */
+        SimulateOut: {
+            /** Events */
+            events: number;
+        };
+        /** StatusChangeIn */
+        StatusChangeIn: {
+            /** To */
+            to: string;
+            /** Version */
+            version: number;
+            /**
+             * Description
+             * @default
+             */
+            description: string;
+            /**
+             * City
+             * @default
+             */
+            city: string;
+            /**
+             * Country
+             * @default
+             */
+            country: string;
         };
         /** UserRef */
         UserRef: {
@@ -1161,6 +2208,692 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Page_AuditOut_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_carriers_api_v1_carriers_get: {
+        parameters: {
+            query?: {
+                page?: number;
+                page_size?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Page_CarrierOut_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_carrier_api_v1_carriers_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CarrierIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CarrierOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_carrier_api_v1_carriers__carrier_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                carrier_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CarrierOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_carrier_api_v1_carriers__carrier_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                carrier_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_carrier_api_v1_carriers__carrier_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                carrier_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CarrierUpdateIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CarrierOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    add_service_api_v1_carriers__carrier_id__services_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                carrier_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ServiceIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ServiceOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_service_api_v1_carriers__carrier_id__services__service_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                carrier_id: string;
+                service_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    export_shipments_api_v1_shipments_export_get: {
+        parameters: {
+            query?: {
+                created_from?: string | null;
+                created_to?: string | null;
+                project_id?: string | null;
+                origin?: string | null;
+                destination?: string | null;
+                carrier_id?: string | null;
+                status?: string[];
+                mode?: ("parcel" | "road" | "air" | "ocean") | null;
+                q?: string | null;
+                flag?: ("delayed" | "at_risk" | "in_transit" | "pending_pickup" | "exception") | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    import_template_api_v1_shipments_import_template_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+        };
+    };
+    import_shipments_api_v1_shipments_import_post: {
+        parameters: {
+            query?: {
+                commit?: boolean;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": components["schemas"]["Body_import_shipments_api_v1_shipments_import_post"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ImportResult"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_shipments_api_v1_shipments_get: {
+        parameters: {
+            query?: {
+                created_from?: string | null;
+                created_to?: string | null;
+                project_id?: string | null;
+                origin?: string | null;
+                destination?: string | null;
+                carrier_id?: string | null;
+                status?: string[];
+                mode?: ("parcel" | "road" | "air" | "ocean") | null;
+                q?: string | null;
+                flag?: ("delayed" | "at_risk" | "in_transit" | "pending_pickup" | "exception") | null;
+                page?: number;
+                page_size?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Page_ShipmentOut_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_shipment_api_v1_shipments_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ShipmentIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ShipmentDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_shipment_api_v1_shipments__shipment_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                shipment_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ShipmentDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_shipment_api_v1_shipments__shipment_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                shipment_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_shipment_api_v1_shipments__shipment_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                shipment_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ShipmentUpdateIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ShipmentDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    change_status_api_v1_shipments__shipment_id__status_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                shipment_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StatusChangeIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ShipmentDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    add_note_api_v1_shipments__shipment_id__notes_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                shipment_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NoteIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NoteOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    set_costs_api_v1_shipments__shipment_id__costs_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                shipment_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CostsIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ShipmentDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    simulate_api_v1_demo_simulate_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SimulateIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SimulateOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    reset_api_v1_demo_reset_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    get_dashboard_api_v1_dashboard_get: {
+        parameters: {
+            query?: {
+                created_from?: string | null;
+                created_to?: string | null;
+                project_id?: string | null;
+                origin?: string | null;
+                destination?: string | null;
+                carrier_id?: string | null;
+                status?: string[];
+                mode?: ("parcel" | "road" | "air" | "ocean") | null;
+                q?: string | null;
+                flag?: ("delayed" | "at_risk" | "in_transit" | "pending_pickup" | "exception") | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Dashboard"];
                 };
             };
             /** @description Validation Error */
