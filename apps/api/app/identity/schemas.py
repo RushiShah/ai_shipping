@@ -1,4 +1,4 @@
-from typing import Annotated
+from typing import Annotated, Literal
 from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, StringConstraints
@@ -50,3 +50,83 @@ class Me(Schema):
     permissions: list[str]
     is_demo: bool
     csrf_token: str
+
+
+Name = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=200)]
+RoleName = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=100)]
+DuplicatePolicy = Literal["warn", "block"]
+
+
+class MemberOut(Schema):
+    membership_id: UUID
+    user_id: UUID
+    email: str
+    full_name: str
+    role_id: UUID
+    role_name: str
+    is_active: bool
+    all_projects: bool
+    project_ids: list[UUID]
+
+
+class MemberCreateIn(Schema):
+    email: Email
+    full_name: Name
+    role_id: UUID
+    all_projects: bool = True
+    project_ids: list[UUID] = []
+
+
+class MemberUpdateIn(Schema):
+    role_id: UUID | None = None
+    is_active: bool | None = None
+    all_projects: bool | None = None
+    project_ids: list[UUID] | None = None
+
+
+class MemberCreatedOut(Schema):
+    member: MemberOut
+    temporary_password: str | None
+
+
+class RoleOut(Schema):
+    id: UUID
+    name: str
+    template_key: str | None
+    permissions: list[str]
+
+
+class RoleCreateIn(Schema):
+    name: RoleName
+    permissions: list[str]
+
+
+class RolePermissionsIn(Schema):
+    permissions: list[str]
+
+
+class ProjectOut(Schema):
+    id: UUID
+    name: str
+    is_active: bool
+
+
+class ProjectCreateIn(Schema):
+    name: Name
+
+
+class ProjectUpdateIn(Schema):
+    name: Name | None = None
+    is_active: bool | None = None
+
+
+class OrganizationOut(Schema):
+    id: UUID
+    name: str
+    duplicate_tracking: DuplicatePolicy
+    is_demo: bool
+
+
+class OrganizationUpdateIn(Schema):
+    name: Name | None = None
+    duplicate_tracking: DuplicatePolicy | None = None

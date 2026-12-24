@@ -2,6 +2,7 @@ from fastapi import APIRouter, Depends, FastAPI
 from sqlalchemy import text
 from sqlalchemy.orm import Session
 
+from app.audit import router as audit_router
 from app.db import get_db
 from app.errors import install_error_handlers
 from app.identity import admin_router, auth_router
@@ -27,4 +28,5 @@ def ready(db: Session = Depends(get_db)) -> dict[str, str]:
 
 api.include_router(auth_router.router)
 api.include_router(admin_router.router)
+api.include_router(audit_router.router)
 app.include_router(api)
