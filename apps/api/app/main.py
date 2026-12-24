@@ -9,6 +9,7 @@ from app.db import get_db
 from app.demo import router as demo_router
 from app.errors import install_error_handlers
 from app.identity import admin_router, auth_router
+from app.importexport import router as csv_router
 from app.logging import install_logging
 from app.shipments import router as shipments_router
 
@@ -34,6 +35,7 @@ api.include_router(auth_router.router)
 api.include_router(admin_router.router)
 api.include_router(audit_router.router)
 api.include_router(carriers_router.router)
+api.include_router(csv_router.router)  # before /shipments/{id}
 api.include_router(shipments_router.router)
 api.include_router(demo_router.router)
 api.include_router(dashboard_router.router)

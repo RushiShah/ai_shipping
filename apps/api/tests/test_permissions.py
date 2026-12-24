@@ -58,6 +58,9 @@ ENDPOINTS = [
     ("post", "/demo/simulate", {"steps": 1}, "demo:execute"),
     ("post", "/demo/reset", None, "demo:execute"),
     ("get", "/dashboard", None, "dashboard:view"),
+    ("get", "/shipments/export", None, "shipments:export"),
+    ("get", "/shipments/import-template", None, "shipments:create"),
+    ("post", "/shipments/import", {}, "shipments:create"),
 ]
 
 
