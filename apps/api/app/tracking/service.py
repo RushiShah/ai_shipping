@@ -7,6 +7,7 @@ from uuid import UUID
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from app.risk import service as risk
 from app.shipments import status
 from app.shipments.models import Shipment, StatusHistory
 from app.tracking.models import ShipmentEvent
@@ -20,10 +21,17 @@ class IngestResult:
     applied: bool
 
 
-def ingest(db: Session, shipment: Shipment, data: EventIn, actor_id: UUID | None) -> IngestResult:
-    """Record an event and apply its status if it is newer and allowed.
+def ingest(
+    db: Session,
+    shipment: Shipment,
+    data: EventIn,
+    actor_id: UUID | None,
+    *,
+    check: bool = True,
+) -> IngestResult:
+    """Record an event, apply its status if it is newer and allowed, then recheck the risk.
 
-    The caller must hold a row lock on `shipment`.
+    The caller must hold a row lock on `shipment`. Bulk callers pass `check=False` and check once.
     """
     if data.external_id is not None:
         existing = db.scalar(
@@ -70,4 +78,6 @@ def ingest(db: Session, shipment: Shipment, data: EventIn, actor_id: UUID | None
         if target == "delivered":
             shipment.actual_delivery = data.event_time.astimezone(UTC).date()
     db.flush()
+    if check:
+        risk.assess_safely(db, shipment, datetime.now(UTC), "event")
     return IngestResult(event, duplicate=False, applied=applied)

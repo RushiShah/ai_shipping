@@ -10,6 +10,7 @@ from app.carriers.models import Carrier, CarrierService
 from app.errors import AppError
 from app.identity.deps import Context
 from app.identity.models import Organization, Project, User
+from app.risk import service as risk
 from app.shipments import repository as repo
 from app.shipments import status
 from app.shipments.models import (
@@ -327,12 +328,24 @@ def _check_version(shipment: Shipment, version: int) -> None:
         )
 
 
+def _risk_inputs(shipment: Shipment) -> tuple:
+    """The fields a person can edit that the delay-risk rules read."""
+    return (
+        shipment.mode,
+        shipment.planned_pickup,
+        shipment.estimated_delivery,
+        shipment.carrier_id,
+        shipment.carrier_service_id,
+    )
+
+
 def update(context: Context, shipment_id: UUID, data: ShipmentUpdateIn) -> ShipmentDetail:
     shipment = load(context, shipment_id, lock=True)
     _check_version(shipment, data.version)
     before = _snapshot(shipment)
     estimate = shipment.estimated_delivery
     carrier = shipment.carrier_id
+    basis = _risk_inputs(shipment)
     for name, value in data.model_dump(exclude_unset=True, exclude={"version", *CHILDREN}).items():
         setattr(shipment, name, value)
     # A service belongs to one carrier: it cannot follow the shipment to another.
@@ -349,6 +362,8 @@ def update(context: Context, shipment_id: UUID, data: ShipmentUpdateIn) -> Shipm
     _write_children(context, shipment, data)
     if shipment.estimated_delivery != estimate:
         _add_estimate(context, shipment, "manual")
+    if _risk_inputs(shipment) != basis:
+        risk.assess_safely(context.db, shipment, datetime.now(UTC), "edit")
     audit.log(context, "update", "shipment", shipment.id, before, _snapshot(shipment))
     out = detail(context, shipment.id, warnings)
     context.db.commit()

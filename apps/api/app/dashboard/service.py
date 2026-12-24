@@ -2,7 +2,7 @@
 
 from datetime import date
 
-from sqlalchemy import Select, and_, func, select
+from sqlalchemy import Select, func, select
 
 from app.carriers.models import Carrier
 from app.dashboard.schemas import (
@@ -25,11 +25,8 @@ from app.tracking.models import ShipmentEvent
 MAX_LOCATIONS = 500
 RECENT_EVENTS = 15
 
-_due = func.coalesce(Shipment.estimate_at_pickup, Shipment.estimated_delivery)
 _delivered = Shipment.status == "delivered"
-# A delivery with no estimate to compare against is not counted as on time or late.
-_measurable = and_(_delivered, _due.is_not(None))
-_on_time = and_(_measurable, Shipment.actual_delivery <= _due)
+_measurable, _on_time = repo.MEASURABLE, repo.ON_TIME
 
 
 def _rate(on_time: int, delivered: int) -> float | None:

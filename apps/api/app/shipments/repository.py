@@ -4,7 +4,7 @@ from dataclasses import dataclass, field
 from datetime import UTC, date, datetime, time, timedelta
 from uuid import UUID
 
-from sqlalchemy import ColumnElement, Select, and_, not_, or_, select
+from sqlalchemy import ColumnElement, Select, and_, func, not_, or_, select
 
 from app.identity.deps import Context
 from app.shipments import status
@@ -36,6 +36,12 @@ def visible(context: Context) -> Select:
     if context.project_ids is not None:
         statement = statement.where(Shipment.project_id.in_(context.project_ids))
     return statement
+
+
+_due = func.coalesce(Shipment.estimate_at_pickup, Shipment.estimated_delivery)
+# A delivery with no estimate to compare against is not counted as on time or late.
+MEASURABLE = and_(Shipment.status == "delivered", _due.is_not(None))
+ON_TIME = and_(MEASURABLE, Shipment.actual_delivery <= _due)
 
 
 def delayed(on: date) -> ColumnElement[bool]:
