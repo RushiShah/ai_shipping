@@ -70,6 +70,16 @@ function Carriers() {
         </form>
       )}
       {status}
+      {can("shipments:view") && (
+        <p className="mb-3 flex gap-3 text-sm">
+          <Link href="/carriers/performance" className="underline">
+            Carrier performance
+          </Link>
+          <Link href="/carriers/compare" className="underline">
+            Compare carriers
+          </Link>
+        </p>
+      )}
       {carriers.data.items.length === 0 ? (
         <Empty>No carriers yet.</Empty>
       ) : (

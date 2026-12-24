@@ -34,6 +34,7 @@ function Settings() {
         body: {
           name: form.get("name"),
           duplicate_tracking: form.get("duplicate_tracking"),
+          carrier_priority: form.get("carrier_priority"),
           stale_hours: Object.fromEntries(MODES.map((m) => [m, Number(form.get(`stale_${m}`))])),
         },
       });
@@ -60,6 +61,18 @@ function Settings() {
         >
           <option value="warn">Warn but allow</option>
           <option value="block">Block</option>
+        </select>
+      </Field>
+      <Field label="Carrier suggestions favour">
+        <select
+          name="carrier_priority"
+          className={selectClass}
+          defaultValue={organization.data.carrier_priority}
+          disabled={!editable}
+        >
+          <option value="cost">Lowest cost</option>
+          <option value="speed">Fastest transit</option>
+          <option value="reliability">Best on-time record</option>
         </select>
       </Field>
       <fieldset className="flex flex-col gap-2">

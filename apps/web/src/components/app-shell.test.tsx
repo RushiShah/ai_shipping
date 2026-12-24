@@ -35,6 +35,21 @@ describe("AppShell", () => {
     expect(screen.queryByRole("link", { name: "Users" })).toBeNull();
   });
 
+  it("marks only the carrier screen being viewed as current", () => {
+    render(
+      <AppShell
+        me={{ ...me, permissions: ["carriers:view", "shipments:view"] }}
+        pathname="/carriers/performance"
+        onLogout={() => {}}
+      >
+        content
+      </AppShell>,
+    );
+    const current = screen.getAllByRole("link").filter((a) => a.getAttribute("aria-current"));
+    expect(current.map((a) => a.textContent)).toEqual(["Carrier performance"]);
+    expect(screen.getByRole("link", { name: "Compare carriers" })).toBeTruthy();
+  });
+
   it("labels demo data for a demo organization only", () => {
     shell({ ...me, is_demo: true });
     expect(screen.getByText("Demo data")).toBeTruthy();

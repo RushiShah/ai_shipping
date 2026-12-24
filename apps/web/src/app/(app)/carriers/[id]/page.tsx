@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useParams } from "next/navigation";
 
 import { Field, selectClass, useAction } from "@/components/form";
+import { RateCards } from "@/components/rate-cards";
 import { Require } from "@/components/require";
 import { Empty, ErrorState, Loading } from "@/components/states";
 import { Button } from "@/components/ui/button";
@@ -111,7 +112,25 @@ function Profile() {
           <li key={s.id} className="flex items-center gap-3">
             <span>
               {s.name}: {label(s.mode)}, {s.service_level}, {s.transit_days} days
+              {!s.is_active && " · Inactive"}
             </span>
+            {can("carriers:update") && (
+              <Button
+                variant="outline"
+                size="sm"
+                disabled={busy}
+                onClick={() =>
+                  act(() =>
+                    api(`${base}/services/${s.id}`, {
+                      method: "PATCH",
+                      body: { is_active: !s.is_active },
+                    }),
+                  )
+                }
+              >
+                {s.is_active ? "Deactivate service" : "Activate service"}
+              </Button>
+            )}
             {can("carriers:update") && (
               <Button
                 variant="outline"
@@ -151,6 +170,7 @@ function Profile() {
         </form>
       )}
       {status}
+      <RateCards carrier={data} />
     </div>
   );
 }

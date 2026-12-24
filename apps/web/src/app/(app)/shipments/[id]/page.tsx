@@ -7,6 +7,7 @@ import { CargoEditor } from "@/components/cargo-editor";
 import { RiskCard } from "@/components/risk-card";
 import { ShipmentTimeline } from "@/components/shipment-timeline";
 import { ShipmentDocuments } from "@/components/shipment-documents";
+import { ShipmentPrice } from "@/components/shipment-price";
 import { Field, selectClass, useAction } from "@/components/form";
 import { Require } from "@/components/require";
 import { BasicFields, RouteFields, shipmentBody, ValueFields } from "@/components/shipment-fields";
@@ -314,6 +315,21 @@ function Costs({ shipment, onSaved }: { shipment: Shipment; onSaved: () => void 
         </form>
       )}
       {status}
+      {can("carriers:view") && (
+        <ShipmentPrice
+          shipment={shipment}
+          busy={busy}
+          onRecalculate={
+            can("shipments:update")
+              ? () =>
+                  void run(async () => {
+                    await api(`/shipments/${shipment.id}/price`, { method: "POST" });
+                    onSaved();
+                  }, "Price checked")
+              : undefined
+          }
+        />
+      )}
     </Section>
   );
 }

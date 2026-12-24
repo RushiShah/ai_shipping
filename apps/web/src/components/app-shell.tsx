@@ -15,6 +15,8 @@ const SECTIONS: { title: string; items: Item[] }[] = [
       { href: "/risk", label: "Delay risk", permission: "shipments:view" },
       { href: "/documents", label: "Documents", permission: "documents:view" },
       { href: "/carriers", label: "Carriers", permission: "carriers:view" },
+      { href: "/carriers/performance", label: "Carrier performance", permission: "carriers:view" },
+      { href: "/carriers/compare", label: "Compare carriers", permission: "carriers:view" },
     ],
   },
   {
@@ -45,6 +47,11 @@ export function AppShell({
 }) {
   const can = (permission?: string) => !permission || me.permissions.includes(permission);
   const isAdministration = ADMIN_PERMISSIONS.some((p) => me.permissions.includes(p));
+  // The most specific matching link is the current one, so a parent does not light up too.
+  const current = SECTIONS.flatMap((s) => s.items)
+    .map((item) => item.href)
+    .filter((href) => pathname === href || (href !== "/" && pathname.startsWith(`${href}/`)))
+    .sort((a, b) => b.length - a.length)[0];
 
   return (
     <div className="flex min-h-screen flex-col md:flex-row">
@@ -64,12 +71,7 @@ export function AppShell({
                     <li key={item.href}>
                       <Link
                         href={item.href}
-                        aria-current={
-                          pathname === item.href ||
-                          (item.href !== "/" && pathname.startsWith(`${item.href}/`))
-                            ? "page"
-                            : undefined
-                        }
+                        aria-current={current === item.href ? "page" : undefined}
                         className="block rounded px-2 py-1 text-sm hover:bg-muted aria-[current=page]:bg-muted aria-[current=page]:font-medium"
                       >
                         {item.label}
