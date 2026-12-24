@@ -56,18 +56,15 @@ def _carrier_record(
         return None
     key = (shipment.project_id, shipment.carrier_id)
     if key not in records:
-        records[key] = tuple(
-            db.execute(
-                select(
-                    func.count().filter(repo.ON_TIME), func.count().filter(repo.MEASURABLE)
-                ).where(
-                    Shipment.organization_id == shipment.organization_id,
-                    Shipment.project_id == shipment.project_id,
-                    Shipment.carrier_id == shipment.carrier_id,
-                    Shipment.deleted_at.is_(None),
-                )
-            ).one()
-        )
+        on_time, delivered = db.execute(
+            select(func.count().filter(repo.ON_TIME), func.count().filter(repo.MEASURABLE)).where(
+                Shipment.organization_id == shipment.organization_id,
+                Shipment.project_id == shipment.project_id,
+                Shipment.carrier_id == shipment.carrier_id,
+                Shipment.deleted_at.is_(None),
+            )
+        ).one()
+        records[key] = (on_time, delivered)
     return records[key]
 
 
@@ -167,8 +164,13 @@ def assess_safely(
     return True
 
 
-def check_organization(db: Session, org_id: UUID, now: datetime, trigger: str = "sweep") -> int:
-    """Check every unfinished shipment, one transaction each, so only one row is ever locked."""
+def check_organization(
+    db: Session, org_id: UUID, now: datetime, trigger: str = "sweep", *, commit: bool = True
+) -> int:
+    """Check every unfinished shipment, one transaction each, so only one row is ever locked.
+
+    With `commit=False` everything stays in the caller's transaction (seeding and simulation).
+    """
     set_context(db, org_id=org_id)
     ids = db.scalars(
         select(Shipment.id)
@@ -179,7 +181,8 @@ def check_organization(db: Session, org_id: UUID, now: datetime, trigger: str = 
         )
         .order_by(Shipment.id)
     ).all()
-    db.commit()
+    if commit:
+        db.commit()
     records: CarrierRecords = {}
     checked = 0
     for shipment_id in ids:
@@ -191,5 +194,6 @@ def check_organization(db: Session, org_id: UUID, now: datetime, trigger: str = 
         )
         if shipment is not None:
             checked += assess_safely(db, shipment, now, trigger, records)
-        db.commit()
+        if commit:
+            db.commit()
     return checked

@@ -1,3 +1,5 @@
+from datetime import UTC, datetime
+
 from fastapi import APIRouter, Depends
 from pydantic import Field
 from sqlalchemy import func, select
@@ -11,6 +13,7 @@ from app.identity.deps import Context, require
 from app.identity.models import Organization
 from app.identity.repository import lock_organization
 from app.identity.schemas import Schema
+from app.risk import service as risk
 from app.tracking.models import ShipmentEvent
 
 router = APIRouter(prefix="/demo", tags=["demo"])
@@ -41,6 +44,8 @@ def simulate(body: SimulateIn, context: Context = Depends(_demo_organization)) -
         select(func.count()).select_from(ShipmentEvent).where(ShipmentEvent.source == "simulator")
     )
     events = simulator.advance(context.db, context.org_id, body.steps, so_far or 0)
+    # Time has passed for every shipment, not only the ones that reported.
+    risk.check_organization(context.db, context.org_id, datetime.now(UTC), "event", commit=False)
     audit.log(context, "simulate", "demo", None, after={"events": events})
     context.db.commit()
     return SimulateOut(events=events)

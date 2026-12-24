@@ -11,6 +11,7 @@ from sqlalchemy.orm import Session
 from app.carriers.models import Carrier, CarrierService
 from app.demo.data import CARRIERS, CITIES, COMPANIES, GOODS
 from app.identity.models import Project
+from app.risk import service as risk
 from app.shipments import status
 from app.shipments.models import (
     Shipment,
@@ -46,7 +47,11 @@ PATHS: dict[str, list[str]] = {
     "returned": [*_TO_TRANSIT, "customs_hold", "returned"],
     "lost": [*_TO_TRANSIT, "lost"],
     "damaged": [*_TO_TRANSIT, "damaged"],
+    "quiet": _TO_TRANSIT,
+    "stuck": [*_TO_TRANSIT, "at_facility"],
 }
+# Days since the last event, for shipments that have stopped reporting.
+_SILENT_FOR = {"quiet": 6, "stuck": 4}
 # Older shipments are mostly finished; these weights shape the rest of the set.
 _WEIGHTS = {
     "delivered": 55,
@@ -63,6 +68,8 @@ _WEIGHTS = {
     "delivery_attempted": 1,
     "exception": 2,
     "cancelled": 1,
+    "quiet": 2,
+    "stuck": 1,
 }
 _FINISHED = ("delivered", "delivered_late", "cancelled", "returned", "lost", "damaged")
 _PENDING = ("draft", "ready_for_dispatch", "booked", "pickup_scheduled")
@@ -93,6 +100,7 @@ def seed(db: Session, org_id: UUID, count: int, prefix: str) -> None:
         _shipment(
             db, org_id, rng, f"{prefix}-{number:05d}", scenario, rng.choice(projects), carriers
         )
+    risk.check_organization(db, org_id, datetime.now(UTC), "event", commit=False)
 
 
 def _carriers(db: Session, org_id: UUID) -> list[tuple[Carrier, list[CarrierService]]]:
@@ -136,6 +144,8 @@ def _shipment(db, org_id, rng, reference, scenario, project_id, carriers) -> Non
         age = rng.randint(transit + 6, 180)
     elif scenario in _PENDING:
         age = rng.randint(0, 4)
+    elif scenario in _SILENT_FOR:
+        age = rng.randint(_SILENT_FOR[scenario] + 4, _SILENT_FOR[scenario] + 8)
     else:
         age = rng.randint(3, max(4, transit))
     created = now - timedelta(days=age, hours=rng.randint(1, 20))
@@ -185,6 +195,8 @@ def _shipment(db, org_id, rng, reference, scenario, project_id, carriers) -> Non
             days=lateness, hours=14
         )
         end = min(due, end)
+    if scenario in _SILENT_FOR:
+        end = now - timedelta(days=_SILENT_FOR[scenario])
     step = max(end - created, timedelta(hours=1)) / (len(path) + 1)
     for index, target in enumerate(path, start=1):
         city, country = (
@@ -204,6 +216,7 @@ def _shipment(db, org_id, rng, reference, scenario, project_id, carriers) -> Non
                 description=target.replace("_", " ").capitalize(),
             ),
             actor_id=None,
+            check=False,
         )
 
 

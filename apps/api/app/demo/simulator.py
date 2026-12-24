@@ -3,15 +3,17 @@
 import random
 from datetime import UTC, datetime
 from uuid import UUID
+from zlib import crc32
 
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from app.carriers.models import Carrier
 from app.demo.data import locate
 from app.shipments import status
 from app.shipments.models import Shipment
 from app.tracking import service as tracking
-from app.tracking.schemas import EventIn
+from app.tracking.adapters import SimulatedCarrier
 
 SHIPMENTS_PER_STEP = 5
 
@@ -38,22 +40,28 @@ NEXT: dict[str, dict[str, int]] = {
 }
 
 
+def is_quiet(reference: str) -> bool:
+    """One shipment in five never reports, so that silence has something to show."""
+    return crc32(reference.encode()) % 5 == 0
+
+
 def advance(db: Session, org_id: UUID, steps: int, seed: int) -> int:
     """Add up to `steps * SHIPMENTS_PER_STEP` events. The caller commits."""
+    rows = db.execute(select(Carrier.id, Carrier.code).where(Carrier.organization_id == org_id))
+    carriers = {row.id: row.code for row in rows}
     total = 0
     for step in range(steps):
         rng = random.Random(f"{seed}:{step}")
-        candidates = list(
-            db.scalars(
-                select(Shipment.id)
-                .where(
-                    Shipment.organization_id == org_id,
-                    Shipment.deleted_at.is_(None),
-                    Shipment.status.in_(sorted(NEXT)),
-                )
-                .order_by(Shipment.reference)
+        heard = db.execute(
+            select(Shipment.id, Shipment.reference)
+            .where(
+                Shipment.organization_id == org_id,
+                Shipment.deleted_at.is_(None),
+                Shipment.status.in_(sorted(NEXT)),
             )
+            .order_by(Shipment.reference)
         )
+        candidates = [i for i, reference in heard if not is_quiet(reference)]
         for shipment_id in rng.sample(candidates, min(SHIPMENTS_PER_STEP, len(candidates))):
             shipment = db.scalars(
                 select(Shipment)
@@ -72,19 +80,14 @@ def advance(db: Session, org_id: UUID, steps: int, seed: int) -> int:
             now = datetime.now(UTC)
             if shipment.status_event_time:
                 now = max(now, shipment.status_event_time)
-            result = tracking.ingest(
-                db,
-                shipment,
-                EventIn(
-                    code=status.event_code(target),
-                    event_time=now,
-                    source="simulator",
-                    city=city if locate(city, country) else "",
-                    country=country,
-                    description=f"Simulated: {target.replace('_', ' ')}",
-                    external_id=f"sim-{shipment.id}-{shipment.version}",
-                ),
-                actor_id=None,
+            carrier = SimulatedCarrier(carriers[shipment.carrier_id] if shipment.carrier_id else "")
+            payload = carrier.payload(
+                status.event_code(target),
+                now,
+                city if locate(city, country) else "",
+                country,
+                f"sim-{shipment.id}-{shipment.version}",
             )
+            result = tracking.ingest(db, shipment, carrier.normalize(payload), actor_id=None)
             total += result.applied
     return total

@@ -115,3 +115,38 @@ def test_demo_actions_are_refused_outside_demo_organizations(client):
     for path, body in (("/demo/reset", None), ("/demo/simulate", {"steps": 1})):
         r = client.post(API + path, json=body)
         assert r.status_code == 403 and code(r) == "not_demo"
+
+
+def test_simulated_events_keep_the_carriers_payload(client):
+    admin(client)
+    client.post(f"{API}/demo/simulate", json={"steps": 2})
+    with org_session() as db:
+        new = db.scalars(select(ShipmentEvent).where(ShipmentEvent.source == "simulator")).all()
+        assert all(e.raw and e.raw["id"] == e.external_id for e in new)
+
+
+def test_some_shipments_are_left_quiet(client):
+    admin(client)
+    for _ in range(4):
+        client.post(f"{API}/demo/simulate", json={"steps": 20})
+    with org_session() as db:
+        heard = set(
+            db.scalars(
+                select(Shipment.reference)
+                .join(ShipmentEvent, ShipmentEvent.shipment_id == Shipment.id)
+                .where(ShipmentEvent.source == "simulator")
+            )
+        )
+        assert heard and not any(simulator.is_quiet(reference) for reference in heard)
+        assert any(simulator.is_quiet(r) for r in db.scalars(select(Shipment.reference)))
+
+
+def test_seeded_data_has_stale_and_at_risk_shipments(client):
+    admin(client)
+    with org_session() as db:
+        shipments = db.scalars(select(Shipment)).all()
+        assert any(s.risk_stale for s in shipments)
+        at_risk = [s for s in shipments if s.risk_level in ("medium", "high")]
+        assert at_risk and all(s.risk["factors"] for s in at_risk)
+        codes = {f["code"] for s in at_risk for f in s.risk["factors"]}
+        assert {"stale", "long_wait", "overdue_step", "problem_status"} <= codes
