@@ -16,20 +16,23 @@ def _blank(value: Any) -> Any:
     return None if isinstance(value, str) and not value.strip() else value
 
 
-def _optional(kind: Any) -> Any:
-    """Any field may be empty while a document is under review."""
-    return Annotated[kind | None, BeforeValidator(_blank)]
-
-
-Line = _optional(Annotated[str, StringConstraints(strip_whitespace=True, max_length=300)])
-Word = _optional(Annotated[str, StringConstraints(strip_whitespace=True, max_length=100)])
-Day = _optional(date)
-Code = _optional(Country)
-Money = _optional(Annotated[Decimal, Field(ge=0, max_digits=14, decimal_places=2)])
-Weight = _optional(Annotated[Decimal, Field(gt=0, max_digits=12, decimal_places=3)])
-Quantity = _optional(Annotated[int, Field(ge=1, le=1_000_000_000)])
-Count = _optional(Annotated[int, Field(ge=1, le=100_000)])
-WeightUnit = _optional(Literal["kg", "lb"])
+# Any field may be empty while a document is under review.
+_BLANK = BeforeValidator(_blank)
+Line = Annotated[
+    Annotated[str, StringConstraints(strip_whitespace=True, max_length=300)] | None, _BLANK
+]
+Word = Annotated[
+    Annotated[str, StringConstraints(strip_whitespace=True, max_length=100)] | None, _BLANK
+]
+Day = Annotated[date | None, _BLANK]
+Code = Annotated[Country | None, _BLANK]
+CurrencyCode = Annotated[Currency | None, _BLANK]
+Money = Annotated[Annotated[Decimal, Field(ge=0, max_digits=14, decimal_places=2)] | None, _BLANK]
+Weight = Annotated[Annotated[Decimal, Field(gt=0, max_digits=12, decimal_places=3)] | None, _BLANK]
+Quantity = Annotated[Annotated[int, Field(ge=1, le=1_000_000_000)] | None, _BLANK]
+Count = Annotated[Annotated[int, Field(ge=1, le=100_000)] | None, _BLANK]
+WeightUnit = Annotated[Literal["kg", "lb"] | None, _BLANK]
+DimensionUnit = Annotated[Literal["cm", "in"] | None, _BLANK]
 
 
 class _Model(BaseModel):
@@ -60,7 +63,7 @@ class Package(_Row):
     length: Weight = None
     width: Weight = None
     height: Weight = None
-    dimension_unit: _optional(Literal["cm", "in"]) = None
+    dimension_unit: DimensionUnit = None
 
 
 class InvoiceData(_Model):
@@ -74,7 +77,7 @@ class InvoiceData(_Model):
     buyer_address: Line = None
     buyer_city: Word = None
     buyer_country: Code = None
-    currency: _optional(Currency) = None
+    currency: CurrencyCode = None
     total_value: Money = None
     gross_weight: Weight = None
     weight_unit: WeightUnit = None
@@ -114,7 +117,7 @@ _MANDATORY = {
     ),
     "packing_list": ("consignee_name",),
 }
-_MANDATORY_ROWS = {
+_MANDATORY_ROWS: dict[str, dict[str, tuple[str, ...]]] = {
     "commercial_invoice": {"items": ("description", "quantity")},
     "packing_list": {"packages": ("count", "weight", "weight_unit")},
 }
