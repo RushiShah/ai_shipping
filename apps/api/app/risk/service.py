@@ -2,8 +2,10 @@
 
 import logging
 import traceback
+from collections.abc import Mapping
 from dataclasses import asdict
 from datetime import UTC, datetime
+from typing import Any
 from uuid import UUID
 
 from sqlalchemy import func, select
@@ -39,6 +41,14 @@ def stale_limits(db: Session, org_id: UUID) -> dict[str, int]:
         select(RiskSettings.stale_hours).where(RiskSettings.organization_id == org_id)
     )
     return STALE_HOURS | (stored or {})
+
+
+def save_stale_limits(db: Session, org_id: UUID, limits: Mapping[Any, int]) -> None:
+    """Keep the new limits and have the next sweep apply them."""
+    row = db.scalars(select(RiskSettings).where(RiskSettings.organization_id == org_id)).one()
+    row.stale_hours = {**row.stale_hours, **limits}
+    row.next_run_at = datetime.now(UTC)
+    db.flush()
 
 
 def transit_days(db: Session, shipment: Shipment) -> int | None:

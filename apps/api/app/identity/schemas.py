@@ -1,7 +1,9 @@
 from typing import Annotated, Literal
 from uuid import UUID
 
-from pydantic import BaseModel, ConfigDict, StringConstraints
+from pydantic import BaseModel, ConfigDict, Field, StringConstraints
+
+from app.types import Mode
 
 Email = Annotated[
     str,
@@ -10,6 +12,8 @@ Email = Annotated[
     ),
 ]
 NewPassword = Annotated[str, StringConstraints(min_length=12, max_length=200)]
+
+StaleHours = Annotated[int, Field(ge=1, le=720)]
 
 
 class Schema(BaseModel):
@@ -125,8 +129,10 @@ class OrganizationOut(Schema):
     name: str
     duplicate_tracking: DuplicatePolicy
     is_demo: bool
+    stale_hours: dict[Mode, int]
 
 
 class OrganizationUpdateIn(Schema):
     name: Name | None = None
     duplicate_tracking: DuplicatePolicy | None = None
+    stale_hours: dict[Mode, StaleHours] | None = None

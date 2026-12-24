@@ -10,6 +10,7 @@ from app.carriers.models import Carrier, CarrierService
 from app.errors import AppError
 from app.identity.deps import Context
 from app.identity.models import Organization, Project, User
+from app.risk import queries as risk_queries
 from app.risk import service as risk
 from app.shipments import repository as repo
 from app.shipments import status
@@ -160,6 +161,9 @@ def detail(
         ],
         allowed_transitions=sorted(status.TRANSITIONS[shipment.status]),
         warnings=warnings or [],
+        risk=risk_queries.current(shipment),
+        timeline=risk_queries.timeline(context, shipment),
+        assessments=risk_queries.assessments(context, shipment),
     )
 
 

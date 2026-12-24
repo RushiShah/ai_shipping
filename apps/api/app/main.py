@@ -14,6 +14,7 @@ from app.identity import admin_router, auth_router
 from app.importexport import router as csv_router
 from app.limits import BodyLimit
 from app.logging import install_logging
+from app.risk import router as risk_router
 from app.shipments import router as shipments_router
 
 app = FastAPI(title="Logistics Intelligence API", version="0.1.0")
@@ -46,4 +47,5 @@ api.include_router(documents_router.router)
 api.include_router(sets_router.router)
 api.include_router(demo_router.router)
 api.include_router(dashboard_router.router)
+api.include_router(risk_router.router)
 app.include_router(api)

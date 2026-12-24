@@ -114,7 +114,8 @@ def update_project(
 
 @router.get("/organization")
 def get_organization(context: Context = Depends(require("organization:view"))) -> OrganizationOut:
-    return service.organization_out(context.db.get_one(Organization, context.org_id))
+    organization = context.db.get_one(Organization, context.org_id)
+    return service.organization_out(context.db, organization)
 
 
 @router.patch("/organization")

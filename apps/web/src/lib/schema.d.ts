@@ -749,6 +749,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/risk": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Risk */
+        get: operations["list_risk_api_v1_risk_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/risk/record": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Warning Record */
+        get: operations["warning_record_api_v1_risk_record_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -782,6 +816,34 @@ export interface components {
              * @default
              */
             country: string;
+        };
+        /** AssessmentOut */
+        AssessmentOut: {
+            /**
+             * Assessed At
+             * Format: date-time
+             */
+            assessed_at: string;
+            /**
+             * Level
+             * @enum {string}
+             */
+            level: "low" | "medium" | "high";
+            /** Score */
+            score: number;
+            /**
+             * Confidence
+             * @enum {string}
+             */
+            confidence: "low" | "medium" | "high";
+            /** Factors */
+            factors: components["schemas"]["FactorOut"][];
+            /** Window From */
+            window_from: string | null;
+            /** Window To */
+            window_to: string | null;
+            /** Trigger */
+            trigger: string;
         };
         /** AuditOut */
         AuditOut: {
@@ -987,6 +1049,8 @@ export interface components {
             delayed: number;
             /** At Risk */
             at_risk: number;
+            /** Stale */
+            stale: number;
             /** Exception */
             exception: number;
         };
@@ -1179,6 +1243,19 @@ export interface components {
             source: string;
             /** Applied */
             applied: boolean;
+        };
+        /** FactorOut */
+        FactorOut: {
+            /** Code */
+            code: string;
+            /** Points */
+            points: number;
+            /** Text */
+            text: string;
+            /** Evidence */
+            evidence: {
+                [key: string]: unknown;
+            };
         };
         /** HTTPValidationError */
         HTTPValidationError: {
@@ -1422,6 +1499,10 @@ export interface components {
             duplicate_tracking: "warn" | "block";
             /** Is Demo */
             is_demo: boolean;
+            /** Stale Hours */
+            stale_hours: {
+                [key: string]: number;
+            };
         };
         /** OrganizationRef */
         OrganizationRef: {
@@ -1439,6 +1520,10 @@ export interface components {
             name?: string | null;
             /** Duplicate Tracking */
             duplicate_tracking?: ("warn" | "block") | null;
+            /** Stale Hours */
+            stale_hours?: {
+                [key: string]: number;
+            } | null;
         };
         /** PackageIn */
         "PackageIn-Input": {
@@ -1528,6 +1613,17 @@ export interface components {
         Page_ProjectOut_: {
             /** Items */
             items: components["schemas"]["ProjectOut"][];
+            /** Total */
+            total: number;
+            /** Page */
+            page: number;
+            /** Page Size */
+            page_size: number;
+        };
+        /** Page[RiskRowOut] */
+        Page_RiskRowOut_: {
+            /** Items */
+            items: components["schemas"]["RiskRowOut"][];
             /** Total */
             total: number;
             /** Page */
@@ -1631,6 +1727,89 @@ export interface components {
             description: string;
             /** Source */
             source: string;
+        };
+        /** RecordOut */
+        RecordOut: {
+            /** Warned */
+            warned: number;
+            /** Warned Late */
+            warned_late: number;
+            /** Late */
+            late: number;
+            /** Late Unwarned */
+            late_unwarned: number;
+            /** Median Notice Days */
+            median_notice_days: number | null;
+        };
+        /** RiskOut */
+        RiskOut: {
+            /**
+             * Level
+             * @enum {string}
+             */
+            level: "low" | "medium" | "high";
+            /** Score */
+            score: number;
+            /**
+             * Confidence
+             * @enum {string}
+             */
+            confidence: "low" | "medium" | "high";
+            /**
+             * Checked At
+             * Format: date-time
+             */
+            checked_at: string;
+            /** Factors */
+            factors: components["schemas"]["FactorOut"][];
+            /** Window From */
+            window_from: string | null;
+            /** Window To */
+            window_to: string | null;
+            /** Basis */
+            basis: {
+                [key: string]: unknown;
+            };
+        };
+        /** RiskRowOut */
+        RiskRowOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Reference */
+            reference: string;
+            /** Project Name */
+            project_name: string;
+            /** Status */
+            status: string;
+            /**
+             * Level
+             * @enum {string}
+             */
+            level: "low" | "medium" | "high";
+            /** Score */
+            score: number;
+            /**
+             * Confidence
+             * @enum {string}
+             */
+            confidence: "low" | "medium" | "high";
+            /** Stale */
+            stale: boolean;
+            /** Is Delayed */
+            is_delayed: boolean;
+            /** Is At Risk */
+            is_at_risk: boolean;
+            /** Main Reason */
+            main_reason: string;
+            /** Last Event At */
+            last_event_at: string | null;
+            /** Last Event Source */
+            last_event_source: string | null;
+            /** Estimated Delivery */
+            estimated_delivery: string | null;
         };
         /** RoleCreateIn */
         RoleCreateIn: {
@@ -1786,6 +1965,10 @@ export interface components {
             is_delayed: boolean;
             /** Is At Risk */
             is_at_risk: boolean;
+            /** Risk Level */
+            risk_level: string | null;
+            /** Risk Stale */
+            risk_stale: boolean;
             /** Carrier Service Id */
             carrier_service_id: string | null;
             /** Carrier Service Name */
@@ -1814,6 +1997,11 @@ export interface components {
             history: components["schemas"]["HistoryOut"][];
             /** Allowed Transitions */
             allowed_transitions: string[];
+            risk: components["schemas"]["RiskOut"] | null;
+            /** Timeline */
+            timeline: components["schemas"]["StepOut"][];
+            /** Assessments */
+            assessments: components["schemas"]["AssessmentOut"][];
             /**
              * Warnings
              * @default []
@@ -1990,6 +2178,10 @@ export interface components {
             is_delayed: boolean;
             /** Is At Risk */
             is_at_risk: boolean;
+            /** Risk Level */
+            risk_level: string | null;
+            /** Risk Stale */
+            risk_stale: boolean;
         };
         /** ShipmentRef */
         ShipmentRef: {
@@ -2078,6 +2270,23 @@ export interface components {
              * @default
              */
             country: string;
+        };
+        /** StepOut */
+        StepOut: {
+            /** Code */
+            code: string;
+            /**
+             * Due
+             * Format: date
+             */
+            due: string;
+            /** Met At */
+            met_at: string | null;
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "done" | "due" | "missed";
         };
         /** TypeIn */
         TypeIn: {
@@ -2964,7 +3173,7 @@ export interface operations {
                 status?: string[];
                 mode?: ("parcel" | "road" | "air" | "ocean") | null;
                 q?: string | null;
-                flag?: ("delayed" | "at_risk" | "in_transit" | "pending_pickup" | "exception") | null;
+                flag?: ("delayed" | "at_risk" | "stale" | "in_transit" | "pending_pickup" | "exception") | null;
             };
             header?: never;
             path?: never;
@@ -3059,7 +3268,7 @@ export interface operations {
                 status?: string[];
                 mode?: ("parcel" | "road" | "air" | "ocean") | null;
                 q?: string | null;
-                flag?: ("delayed" | "at_risk" | "in_transit" | "pending_pickup" | "exception") | null;
+                flag?: ("delayed" | "at_risk" | "stale" | "in_transit" | "pending_pickup" | "exception") | null;
                 page?: number;
                 page_size?: number;
             };
@@ -3914,7 +4123,7 @@ export interface operations {
                 status?: string[];
                 mode?: ("parcel" | "road" | "air" | "ocean") | null;
                 q?: string | null;
-                flag?: ("delayed" | "at_risk" | "in_transit" | "pending_pickup" | "exception") | null;
+                flag?: ("delayed" | "at_risk" | "stale" | "in_transit" | "pending_pickup" | "exception") | null;
             };
             header?: never;
             path?: never;
@@ -3938,6 +4147,60 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_risk_api_v1_risk_get: {
+        parameters: {
+            query?: {
+                level?: ("low" | "medium" | "high") | null;
+                stale?: boolean | null;
+                page?: number;
+                page_size?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Page_RiskRowOut_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    warning_record_api_v1_risk_record_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RecordOut"];
                 };
             };
         };

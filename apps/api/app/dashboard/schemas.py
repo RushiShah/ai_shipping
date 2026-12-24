@@ -13,6 +13,7 @@ class Counts(BaseModel):
     pending_pickup: int
     delayed: int
     at_risk: int
+    stale: int
     exception: int
 
 

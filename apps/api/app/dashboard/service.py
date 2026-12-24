@@ -57,9 +57,11 @@ def _counts(context: Context, base: Select, on: date) -> Counts:
     def of(statuses) -> int:
         return sum(by_status.get(s, 0) for s in statuses)
 
-    delayed, at_risk = context.db.execute(
+    delayed, at_risk, stale = context.db.execute(
         base.with_only_columns(
-            func.count().filter(repo.delayed(on)), func.count().filter(repo.at_risk(on))
+            func.count().filter(repo.delayed(on)),
+            func.count().filter(repo.at_risk(on)),
+            func.count().filter(Shipment.risk_stale),
         )
     ).one()
     return Counts(
@@ -70,6 +72,7 @@ def _counts(context: Context, base: Select, on: date) -> Counts:
         pending_pickup=of(status.PENDING_PICKUP),
         delayed=delayed,
         at_risk=at_risk,
+        stale=stale,
         exception=of(status.EXCEPTION),
     )
 

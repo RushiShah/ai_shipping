@@ -22,7 +22,7 @@ from app.types import Mode
 
 router = APIRouter(prefix="/shipments", tags=["shipments"])
 
-Flag = Literal["delayed", "at_risk", "in_transit", "pending_pickup", "exception"]
+Flag = Literal["delayed", "at_risk", "stale", "in_transit", "pending_pickup", "exception"]
 
 
 def filter_params(

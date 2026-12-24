@@ -33,6 +33,7 @@ from app.identity.schemas import (
     ProjectUpdateIn,
     RoleOut,
 )
+from app.risk import service as risk
 from app.risk.models import RiskSettings
 
 
@@ -318,8 +319,9 @@ def update_project(context: Context, project_id: UUID, data: ProjectUpdateIn) ->
 # Organization
 
 
-def organization_out(org: Organization) -> OrganizationOut:
+def organization_out(db: Session, org: Organization) -> OrganizationOut:
     return OrganizationOut(
+        stale_hours=risk.stale_limits(db, org.id),
         id=org.id,
         name=org.name,
         duplicate_tracking=org.settings.get("duplicate_tracking", "warn"),
@@ -329,12 +331,14 @@ def organization_out(org: Organization) -> OrganizationOut:
 
 def update_organization(context: Context, data: OrganizationUpdateIn) -> OrganizationOut:
     org = repo.lock_organization(context.db, context.org_id)
-    before = organization_out(org).model_dump(mode="json")
+    before = organization_out(context.db, org).model_dump(mode="json")
     if data.name is not None:
         org.name = data.name
     if data.duplicate_tracking is not None:
         org.settings = {**org.settings, "duplicate_tracking": data.duplicate_tracking}
-    updated = organization_out(org)
+    if data.stale_hours is not None:
+        risk.save_stale_limits(context.db, org.id, data.stale_hours)
+    updated = organization_out(context.db, org)
     _audit(context, "update", "organization", org.id, before, updated.model_dump(mode="json"))
     context.db.commit()
     return updated

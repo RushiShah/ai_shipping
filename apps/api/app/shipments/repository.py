@@ -56,24 +56,17 @@ def delayed(on: date) -> ColumnElement[bool]:
 
 
 def at_risk(on: date) -> ColumnElement[bool]:
-    """A transparent rule until predictive scoring exists."""
-    return and_(
-        not_(delayed(on)),
-        or_(
-            Shipment.status.in_(status.NEEDS_ATTENTION),
-            and_(
-                Shipment.estimated_delivery.is_not(None),
-                Shipment.estimated_delivery <= on + timedelta(days=2),
-                Shipment.status.in_(status.PENDING_PICKUP),
-            ),
-        ),
-    )
+    """Warned by the delay-risk rules and not already late."""
+    # "is not None" first: a shipment never checked must read as False, not NULL.
+    warned = and_(Shipment.risk_level.is_not(None), Shipment.risk_level.in_(("medium", "high")))
+    return and_(not_(delayed(on)), warned)
 
 
 def flag_condition(flag: str, on: date) -> ColumnElement[bool]:
     conditions = {
         "delayed": delayed(on),
         "at_risk": at_risk(on),
+        "stale": Shipment.risk_stale.is_(True),
         "in_transit": Shipment.status.in_(status.IN_TRANSIT),
         "pending_pickup": Shipment.status.in_(status.PENDING_PICKUP),
         "exception": Shipment.status.in_(status.EXCEPTION),

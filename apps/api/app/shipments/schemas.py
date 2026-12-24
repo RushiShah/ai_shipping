@@ -6,6 +6,7 @@ from uuid import UUID
 from pydantic import Field, StringConstraints, model_validator
 
 from app.identity.schemas import Schema
+from app.risk.schemas import AssessmentOut, RiskOut, StepOut
 from app.types import Country, Currency, Mode, Name, Short, Text
 
 Reference = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=64)]
@@ -178,6 +179,8 @@ class ShipmentOut(Schema):
     version: int
     is_delayed: bool
     is_at_risk: bool
+    risk_level: str | None
+    risk_stale: bool
 
 
 class NoteOut(Schema):
@@ -227,4 +230,7 @@ class ShipmentDetail(ShipmentOut):
     events: list[EventOut]
     history: list[HistoryOut]
     allowed_transitions: list[str]
+    risk: RiskOut | None
+    timeline: list[StepOut]
+    assessments: list[AssessmentOut]
     warnings: list[str] = []
