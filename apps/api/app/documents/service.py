@@ -1,17 +1,34 @@
 """Documents and sets. Every query starts from `visible_sets`, so scope cannot be forgotten."""
 
+from datetime import UTC, datetime
 from hashlib import sha256
 from uuid import UUID
 
+from pydantic import ValidationError
 from sqlalchemy import Select, delete, exists, select
 
 from app.audit import service as audit
-from app.documents import files
-from app.documents.models import Document, DocumentJob, DocumentSet
-from app.documents.schemas import DocumentDetail, DocumentSummary, UploadOut
+from app.documents import fields, files
+from app.documents.models import (
+    Document,
+    DocumentChange,
+    DocumentExtraction,
+    DocumentJob,
+    DocumentSet,
+)
+from app.documents.schemas import (
+    ChangeOut,
+    DocumentDetail,
+    DocumentSummary,
+    EditIn,
+    MoveIn,
+    TypeIn,
+    UploadOut,
+)
 from app.errors import AppError
 from app.identity import repository as identity
 from app.identity.deps import Context
+from app.identity.models import User
 from app.shipments.models import Shipment
 
 
@@ -75,10 +92,247 @@ def linked_shipment(context: Context, document_set: DocumentSet) -> Shipment | N
     )
 
 
+def _reading(context: Context, document: Document) -> tuple[dict, dict, dict]:
+    """The latest extraction as it was first shown: its data, confidence and pages."""
+    extraction = context.db.scalar(
+        select(DocumentExtraction)
+        .where(DocumentExtraction.document_id == document.id)
+        .order_by(DocumentExtraction.created_at.desc())
+        .limit(1)
+    )
+    if extraction is None or document.doc_type is None:
+        return {}, {}, {}
+    original = fields.clean(document.doc_type, extraction.data)
+    confidence = dict(extraction.confidence)
+    for path in confidence:
+        # A value that did not fit its field was blanked: that reading is worth nothing.
+        try:
+            raw = fields.value_at(extraction.data, path)
+            if raw is not None and fields.value_at(original, path) is None:
+                confidence[path] = 0.0
+        except (KeyError, ValueError):
+            continue
+    return original, confidence, extraction.pages
+
+
+def _attention(context: Context, document: Document) -> tuple[list[str], list[str]]:
+    """What still blocks confirming: (missing, unchecked)."""
+    if document.data is None or document.doc_type is None:
+        return [], []
+    original, confidence, _ = _reading(context, document)
+    return (
+        fields.missing(document.doc_type, document.data),
+        fields.unchecked(document.data, confidence, document.checked, original),
+    )
+
+
 def detail(context: Context, document_id: UUID) -> DocumentDetail:
+    db = context.db
+    db.flush()
     document = load(context, document_id)
     project_id = load_set(context, document.set_id).project_id
-    return DocumentDetail(**summary(document, project_id).model_dump())
+    _, confidence, pages = _reading(context, document)
+    missing, unchecked = _attention(context, document)
+    changes = db.execute(
+        select(DocumentChange, User.full_name)
+        .outerjoin(User, User.id == DocumentChange.changed_by)
+        .where(DocumentChange.document_id == document.id)
+        .order_by(DocumentChange.changed_at, DocumentChange.path)
+    ).all()
+    return DocumentDetail(
+        **summary(document, project_id).model_dump(),
+        data=document.data,
+        confidence=confidence,
+        pages=pages,
+        checked=document.checked,
+        missing=missing,
+        unchecked=unchecked,
+        changes=[
+            ChangeOut(path=c.path, old=c.old, new=c.new, by=name, at=c.changed_at)
+            for c, name in changes
+        ],
+    )
+
+
+def _lock(context: Context, document_id: UUID, version: int) -> Document:
+    """The document, locked after its set, if the caller saw its latest state."""
+    set_id = load(context, document_id).set_id
+    load_set(context, set_id, lock=True)
+    document = load(context, document_id, lock=True)
+    if document.version != version:
+        raise AppError(
+            409,
+            "version_conflict",
+            "This document changed since you opened it. Reload and try again",
+        )
+    return document
+
+
+def _require_status(document: Document, *allowed: str) -> None:
+    if document.status not in allowed:
+        raise AppError(409, "not_ready", "This is not possible while the document is in this state")
+
+
+def _finish(context: Context, document: Document) -> DocumentDetail:
+    document.version += 1
+    out = detail(context, document.id)
+    context.db.commit()
+    return out
+
+
+def _validated(doc_type: str, data: dict) -> dict:
+    try:
+        clean = fields.MODELS[doc_type].model_validate(data).model_dump(mode="json")
+    except ValidationError as error:
+        problems = "; ".join(
+            f"{'.'.join(str(p) for p in e['loc'])}: {e['msg']}" for e in error.errors()[:5]
+        )
+        raise AppError(422, "validation_error", problems) from None
+    for name in fields.ROWS[doc_type]:
+        ids = [row["id"] for row in clean[name]]
+        if len(set(ids)) != len(ids):
+            raise AppError(422, "validation_error", f"{name}: row ids must be different")
+    return clean
+
+
+def _text(value: object) -> str | None:
+    return None if value is None else str(value)
+
+
+def _differences(doc_type: str, old: dict, new: dict) -> list[tuple[str, str | None, str | None]]:
+    changed = []
+    rows = fields.ROWS[doc_type]
+    for name, value in new.items():
+        if name not in rows:
+            if old.get(name) != value:
+                changed.append((name, _text(old.get(name)), _text(value)))
+            continue
+        before = {row["id"]: row for row in old.get(name, [])}
+        for row in value:
+            previous = before.pop(row["id"], {})
+            changed += [
+                (f"{name}.{row['id']}.{key}", _text(previous.get(key)), _text(cell))
+                for key, cell in row.items()
+                if key != "id" and previous.get(key) != cell
+            ]
+        changed += [(f"{name}.{row_id}", "row removed", None) for row_id in before]
+    return changed
+
+
+def _unconfirm(document: Document) -> None:
+    document.status = "needs_review"
+    document.confirmed_by, document.confirmed_at = None, None
+
+
+def edit(context: Context, document_id: UUID, body: EditIn) -> DocumentDetail:
+    document = _lock(context, document_id, body.version)
+    _require_status(document, "needs_review", "confirmed")
+    assert document.doc_type is not None and document.data is not None
+    data = _validated(document.doc_type, body.data)
+    changed = _differences(document.doc_type, document.data, data)
+    checked = sorted(set(body.checked))
+    if not changed and checked == document.checked:
+        return detail(context, document_id)
+    for path, old, new in changed:
+        context.db.add(
+            DocumentChange(
+                organization_id=context.org_id,
+                document_id=document.id,
+                path=path[:100],
+                old=old,
+                new=new,
+                changed_by=context.user.id,
+            )
+        )
+    document.data, document.checked = data, checked
+    _unconfirm(document)
+    audit.log(context, "correct", "document", document.id, after={"changed": len(changed)})
+    return _finish(context, document)
+
+
+def confirm(context: Context, document_id: UUID, version: int) -> DocumentDetail:
+    document = _lock(context, document_id, version)
+    _require_status(document, "needs_review")
+    missing, unchecked = _attention(context, document)
+    if missing or unchecked:
+        raise AppError(
+            409, "incomplete", "Fill in the missing fields and check the doubtful ones first"
+        )
+    document.status = "confirmed"
+    document.confirmed_by, document.confirmed_at = context.user.id, datetime.now(UTC)
+    audit.log(context, "confirm", "document", document.id)
+    return _finish(context, document)
+
+
+def change_type(context: Context, document_id: UUID, body: TypeIn) -> DocumentDetail:
+    """Also how a failed document is entered by hand."""
+    document = _lock(context, document_id, body.version)
+    _require_status(document, "needs_review", "confirmed", "failed")
+    before = document.doc_type
+    document.doc_type = body.doc_type
+    document.data = fields.clean(body.doc_type, document.data or {})
+    document.checked, document.error = [], None
+    _unconfirm(document)
+    audit.log(
+        context,
+        "change_type",
+        "document",
+        document.id,
+        before={"doc_type": before},
+        after={"doc_type": body.doc_type},
+    )
+    return _finish(context, document)
+
+
+def retry(context: Context, document_id: UUID, version: int) -> DocumentDetail:
+    document = _lock(context, document_id, version)
+    _require_status(document, "failed")
+    context.db.execute(delete(DocumentJob).where(DocumentJob.document_id == document.id))
+    context.db.add(DocumentJob(organization_id=context.org_id, document_id=document.id))
+    document.status, document.error = "queued", None
+    audit.log(context, "retry", "document", document.id)
+    return _finish(context, document)
+
+
+def _require_unlinked(context: Context, document_set: DocumentSet) -> None:
+    if linked_shipment(context, document_set) is not None:
+        raise AppError(409, "set_linked", "This set is linked to a shipment")
+
+
+def move(context: Context, document_id: UUID, body: MoveIn) -> DocumentDetail:
+    db = context.db
+    source_id = load(context, document_id).set_id
+    wanted = {source_id} if body.set_id is None else {source_id, body.set_id}
+    # In a fixed order, so two moves in opposite directions cannot deadlock.
+    sets = {set_id: load_set(context, set_id, lock=True) for set_id in sorted(wanted)}
+    document = load(context, document_id, lock=True)
+    if document.version != body.version or document.set_id != source_id:
+        raise AppError(
+            409,
+            "version_conflict",
+            "This document changed since you opened it. Reload and try again",
+        )
+    source = sets[source_id]
+    _require_unlinked(context, source)
+    if body.set_id is None:
+        target = DocumentSet(
+            organization_id=context.org_id,
+            project_id=source.project_id,
+            created_by=context.user.id,
+        )
+        db.add(target)
+        db.flush()
+    else:
+        target = sets[body.set_id]
+        _require_unlinked(context, target)
+        if target.project_id != source.project_id:
+            raise AppError(409, "project_mismatch", "Both sets must be in the same project")
+    document.set_id = target.id
+    db.flush()
+    if not db.scalar(select(exists().where(Document.set_id == source_id))):
+        db.execute(delete(DocumentSet).where(DocumentSet.id == source_id))
+    audit.log(context, "move", "document", document.id, after={"set_id": str(target.id)})
+    return _finish(context, document)
 
 
 def _set_for_upload(context: Context, project_id: UUID | None, set_id: UUID | None) -> DocumentSet:

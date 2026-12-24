@@ -6,14 +6,22 @@ from fastapi import APIRouter, Depends, Form, Query, Response, UploadFile
 
 from app.documents import files, service
 from app.documents.models import Document, DocumentSet
-from app.documents.schemas import DocumentDetail, DocumentSummary, UploadOut
+from app.documents.schemas import (
+    DocType,
+    DocumentDetail,
+    DocumentSummary,
+    EditIn,
+    MoveIn,
+    TypeIn,
+    UploadOut,
+    VersionIn,
+)
 from app.identity.deps import Context, require
 from app.pagination import Page, PageParams, page_params, paginate
 
 router = APIRouter(prefix="/documents", tags=["documents"])
 
 Status = Literal["queued", "processing", "needs_review", "confirmed", "failed"]
-DocType = Literal["commercial_invoice", "packing_list"]
 
 
 @router.post("", status_code=201)
@@ -83,3 +91,38 @@ def delete_document(
     document_id: UUID, context: Context = Depends(require("documents:delete"))
 ) -> None:
     service.remove(context, document_id)
+
+
+@router.patch("/{document_id}")
+def edit_document(
+    document_id: UUID, body: EditIn, context: Context = Depends(require("documents:update"))
+) -> DocumentDetail:
+    return service.edit(context, document_id, body)
+
+
+@router.post("/{document_id}/confirm")
+def confirm_document(
+    document_id: UUID, body: VersionIn, context: Context = Depends(require("documents:update"))
+) -> DocumentDetail:
+    return service.confirm(context, document_id, body.version)
+
+
+@router.post("/{document_id}/type")
+def change_document_type(
+    document_id: UUID, body: TypeIn, context: Context = Depends(require("documents:update"))
+) -> DocumentDetail:
+    return service.change_type(context, document_id, body)
+
+
+@router.post("/{document_id}/retry")
+def retry_document(
+    document_id: UUID, body: VersionIn, context: Context = Depends(require("documents:update"))
+) -> DocumentDetail:
+    return service.retry(context, document_id, body.version)
+
+
+@router.post("/{document_id}/move")
+def move_document(
+    document_id: UUID, body: MoveIn, context: Context = Depends(require("documents:update"))
+) -> DocumentDetail:
+    return service.move(context, document_id, body)
