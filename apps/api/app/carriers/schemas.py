@@ -28,6 +28,11 @@ class ServiceOut(Schema):
     mode: str
     service_level: str
     transit_days: int
+    is_active: bool
+
+
+class ServiceUpdateIn(Schema):
+    is_active: bool
 
 
 class CarrierIn(Schema):

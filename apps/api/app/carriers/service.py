@@ -5,9 +5,17 @@ from sqlalchemy.orm import Session
 
 from app.audit import service as audit
 from app.carriers.models import Carrier, CarrierService
-from app.carriers.schemas import CarrierIn, CarrierOut, CarrierUpdateIn, ServiceIn, ServiceOut
+from app.carriers.schemas import (
+    CarrierIn,
+    CarrierOut,
+    CarrierUpdateIn,
+    ServiceIn,
+    ServiceOut,
+    ServiceUpdateIn,
+)
 from app.errors import AppError
 from app.identity.deps import Context
+from app.pricing.models import RateCard, ShipmentPrice
 from app.shipments.models import Shipment
 
 
@@ -69,11 +77,27 @@ def update(context: Context, carrier_id: UUID, data: CarrierUpdateIn) -> Carrier
     return out
 
 
+def _keep_priced(context: Context, *conditions) -> None:
+    """A card that has priced a shipment is part of its record."""
+    used = context.db.scalar(
+        select(ShipmentPrice.id)
+        .join(RateCard, RateCard.id == ShipmentPrice.rate_card_id)
+        .join(CarrierService, CarrierService.id == RateCard.carrier_service_id)
+        .where(*conditions)
+        .limit(1)
+    )
+    if used:
+        raise AppError(
+            409, "card_in_use", "Its rate cards have priced shipments. Deactivate it instead"
+        )
+
+
 def delete(context: Context, carrier_id: UUID) -> None:
     carrier = get_carrier(context, carrier_id)
     used = context.db.scalar(select(Shipment.id).where(Shipment.carrier_id == carrier.id).limit(1))
     if used:
         raise AppError(409, "carrier_in_use", "Shipments use this carrier. Deactivate it instead")
+    _keep_priced(context, CarrierService.carrier_id == carrier.id)
     audit.log(
         context,
         "delete",
@@ -112,7 +136,9 @@ def add_service(context: Context, carrier_id: UUID, data: ServiceIn) -> ServiceO
     return out
 
 
-def delete_service(context: Context, carrier_id: UUID, service_id: UUID) -> None:
+def _get_service(
+    context: Context, carrier_id: UUID, service_id: UUID
+) -> tuple[Carrier, CarrierService]:
     carrier = get_carrier(context, carrier_id)
     service = context.db.scalar(
         select(CarrierService).where(
@@ -121,10 +147,36 @@ def delete_service(context: Context, carrier_id: UUID, service_id: UUID) -> None
     )
     if service is None:
         raise AppError(404, "not_found", "Service not found")
+    return carrier, service
+
+
+def set_service_active(
+    context: Context, carrier_id: UUID, service_id: UUID, data: ServiceUpdateIn
+) -> ServiceOut:
+    carrier, service = _get_service(context, carrier_id, service_id)
+    before = {"service": service.name, "is_active": service.is_active}
+    service.is_active = data.is_active
+    context.db.flush()
+    out = ServiceOut.model_validate(service)
+    audit.log(
+        context,
+        "update",
+        "carrier",
+        carrier.id,
+        before,
+        {"service": service.name, "is_active": service.is_active},
+    )
+    context.db.commit()
+    return out
+
+
+def delete_service(context: Context, carrier_id: UUID, service_id: UUID) -> None:
+    carrier, service = _get_service(context, carrier_id, service_id)
     if context.db.scalar(
         select(Shipment.id).where(Shipment.carrier_service_id == service.id).limit(1)
     ):
         raise AppError(409, "carrier_in_use", "Shipments use this service")
+    _keep_priced(context, CarrierService.id == service.id)
     audit.log(context, "update", "carrier", carrier.id, before={"removed_service": service.name})
     context.db.delete(service)
     context.db.commit()

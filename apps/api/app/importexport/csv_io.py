@@ -100,7 +100,12 @@ def export(context: Context, filters: ShipmentFilters) -> bytes:
     return write_csv(rows)
 
 
-def _read(content: bytes) -> list[tuple[int, dict[str, str], bool]]:
+def read_rows(
+    content: bytes,
+    columns: list[str],
+    required: set[str],
+    ignored: frozenset[str] | set[str] = frozenset(),
+) -> list[tuple[int, dict[str, str], bool]]:
     """(line number, values, has extra cells) for every non-blank data row."""
     invalid = AppError(422, "invalid_file", "That is not a readable UTF-8 CSV file")
     if len(content) > MAX_BYTES:
@@ -112,9 +117,9 @@ def _read(content: bytes) -> list[tuple[int, dict[str, str], bool]]:
         header = [h.strip().lower() for h in next(reader, [])]
         if not header:
             raise invalid
-        if missing := sorted(REQUIRED - set(header)):
+        if missing := sorted(required - set(header)):
             raise AppError(422, "missing_columns", f"Missing columns: {', '.join(missing)}")
-        if unknown := sorted(set(header) - set(COLUMNS) - IGNORED):
+        if unknown := sorted(set(header) - set(columns) - ignored):
             raise AppError(422, "unknown_columns", f"Unknown columns: {', '.join(unknown)}")
         rows = []
         for cells in reader:
@@ -164,7 +169,7 @@ def _to_shipment(values: dict[str, str], projects: dict, carriers: dict):
 
 
 def import_shipments(context: Context, content: bytes, *, commit: bool) -> ImportResult:
-    rows = _read(content)
+    rows = read_rows(content, COLUMNS, REQUIRED, IGNORED)
     db = context.db
     project_query = select(Project.name, Project.id).where(
         Project.organization_id == context.org_id, Project.is_active

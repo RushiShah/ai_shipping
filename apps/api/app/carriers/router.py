@@ -5,7 +5,14 @@ from sqlalchemy import select
 
 from app.carriers import service
 from app.carriers.models import Carrier
-from app.carriers.schemas import CarrierIn, CarrierOut, CarrierUpdateIn, ServiceIn, ServiceOut
+from app.carriers.schemas import (
+    CarrierIn,
+    CarrierOut,
+    CarrierUpdateIn,
+    ServiceIn,
+    ServiceOut,
+    ServiceUpdateIn,
+)
 from app.identity.deps import Context, require
 from app.pagination import Page, PageParams, page_params, paginate
 
@@ -60,6 +67,16 @@ def add_service(
     carrier_id: UUID, body: ServiceIn, context: Context = Depends(require("carriers:update"))
 ) -> ServiceOut:
     return service.add_service(context, carrier_id, body)
+
+
+@router.patch("/{carrier_id}/services/{service_id}")
+def update_service(
+    carrier_id: UUID,
+    service_id: UUID,
+    body: ServiceUpdateIn,
+    context: Context = Depends(require("carriers:update")),
+) -> ServiceOut:
+    return service.set_service_active(context, carrier_id, service_id, body)
 
 
 @router.delete("/{carrier_id}/services/{service_id}", status_code=204)

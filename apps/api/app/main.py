@@ -14,6 +14,7 @@ from app.identity import admin_router, auth_router
 from app.importexport import router as csv_router
 from app.limits import BodyLimit
 from app.logging import install_logging
+from app.pricing import router as pricing_router
 from app.risk import router as risk_router
 from app.shipments import router as shipments_router
 
@@ -41,6 +42,7 @@ api.include_router(auth_router.router)
 api.include_router(admin_router.router)
 api.include_router(audit_router.router)
 api.include_router(carriers_router.router)
+api.include_router(pricing_router.router)
 api.include_router(csv_router.router)  # before /shipments/{id}
 api.include_router(shipments_router.router)
 api.include_router(documents_router.router)
