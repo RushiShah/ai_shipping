@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 
 import { CargoEditor } from "@/components/cargo-editor";
+import { ShipmentDocuments } from "@/components/shipment-documents";
 import { Field, selectClass, useAction } from "@/components/form";
 import { Require } from "@/components/require";
 import { BasicFields, RouteFields, shipmentBody, ValueFields } from "@/components/shipment-fields";
@@ -242,6 +243,11 @@ function View({ shipment, reload }: { shipment: Shipment; reload: () => void }) 
             </form>
           )}
         </Section>
+        {can("documents:view") && (
+          <Section title="Documents">
+            <ShipmentDocuments id={shipment.id} />
+          </Section>
+        )}
       </div>
 
       {can("shipments:update") && <Edit shipment={shipment} onSaved={reload} />}

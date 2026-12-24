@@ -127,3 +127,59 @@ test("a failed reading can be retried", async ({ page }) => {
   await expect(page.getByText(/^(Queued|Processing)$/)).toBeVisible();
   await expect(page.getByText("Failed", { exact: true })).toBeVisible({ timeout: 20_000 });
 });
+
+/** Opens each file of the set on screen, confirms it, and comes back. */
+async function confirmAll(page: Page, ...names: string[]) {
+  for (const name of names) {
+    await open(page, name);
+    await page.getByRole("button", { name: "Confirm" }).click();
+    await expect(page.getByText("Confirmed", { exact: true })).toBeVisible();
+    await page.getByRole("link", { name: "Open set" }).click();
+    await expect(page.getByRole("heading", { name: "Document set" })).toBeVisible();
+  }
+}
+
+test("matching pair: confirm both, create the shipment, see its documents", async ({ page }) => {
+  const reference = `DOC-${Date.now()}`;
+  const names = ["matching-invoice.pdf", "matching-packing-list.pdf"];
+  await signIn(page, "operator@northwind.example");
+  await uploadSet(page, ...names);
+  await confirmAll(page, ...names);
+  await page.getByRole("link", { name: "Create shipment" }).click();
+  await expect(page.getByRole("textbox", { name: "Origin city" })).toHaveValue("Pune");
+  await expect(page.getByRole("textbox", { name: "Consignee name" })).toHaveValue(
+    "Gulf Industrial Supplies LLC",
+  );
+  await expect(page.getByRole("spinbutton", { name: "Package 1 count" })).toHaveValue("4");
+  await page.getByRole("textbox", { name: "Reference", exact: true }).fill(reference);
+  await page.getByRole("button", { name: "Create shipment" }).click();
+
+  await expect(page.getByRole("heading", { name: "Timeline" })).toBeVisible();
+  await expect(page.getByText(reference)).toBeVisible();
+  await expect(page.getByRole("link", { name: "matching-invoice.pdf" })).toBeVisible();
+});
+
+test("differences must be acknowledged before creating", async ({ page }) => {
+  const names = ["differences-invoice.pdf", "differences-packing-list.pdf"];
+  await signIn(page, "operator@northwind.example");
+  await uploadSet(page, ...names);
+  await confirmAll(page, ...names);
+  await page.getByRole("link", { name: "Create shipment" }).click();
+  await page.getByRole("textbox", { name: "Reference", exact: true }).fill(`DIF-${Date.now()}`);
+  const create = page.getByRole("button", { name: "Create shipment" });
+  await expect(create).toBeDisabled();
+  await page.getByRole("checkbox", { name: "I have seen these differences" }).check();
+  await create.click();
+  await expect(page.getByRole("heading", { name: "Timeline" })).toBeVisible();
+});
+
+test("attach a set to an existing shipment and remove the link", async ({ page }) => {
+  await signIn(page, "operator@northwind.example");
+  await uploadSet(page, "matching-invoice.pdf");
+  const picker = page.getByRole("combobox", { name: "Shipment to attach" });
+  await expect(picker.getByRole("option")).not.toHaveCount(1);
+  await picker.selectOption({ index: 1 });
+  await page.getByRole("button", { name: "Attach" }).click();
+  await page.getByRole("button", { name: "Remove link" }).click();
+  await expect(picker).toBeVisible();
+});

@@ -6,6 +6,7 @@ import { Suspense } from "react";
 import { Differences } from "@/components/differences";
 import { DocumentTable, reading, SlowReading } from "@/components/document-table";
 import { Require } from "@/components/require";
+import { SetShipment } from "@/components/set-shipment";
 import { ErrorState, Loading } from "@/components/states";
 import { UploadForm } from "@/components/upload-form";
 import type { Schemas } from "@/lib/me";
@@ -51,6 +52,7 @@ function DocumentSet() {
       )}
       {can("documents:create") && <UploadForm setId={id} onDone={set.reload} />}
       {data.differences.length > 0 && <Differences differences={data.differences} />}
+      <SetShipment set={data} onChange={set.reload} />
     </div>
   );
 }
