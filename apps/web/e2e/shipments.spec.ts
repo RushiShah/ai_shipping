@@ -78,9 +78,10 @@ test("import shows the bad row and creates the good one", async ({ page }) => {
 
 test("an administrator sees the carriers and their services", async ({ page }) => {
   await signIn(page, "org_admin@northwind.example");
-  await page.getByRole("link", { name: "Carriers" }).click();
+  await page.getByRole("link", { name: "Carriers", exact: true }).click();
   await page.getByRole("link", { name: "Meridian Express" }).click();
-  await expect(page.getByText("Priority Parcel")).toBeVisible();
+  const services = page.getByRole("list", { name: "Services" });
+  await expect(services.getByText("Priority Parcel")).toBeVisible();
   await expect(combo(page, "Mode")).toBeVisible();
 });
 

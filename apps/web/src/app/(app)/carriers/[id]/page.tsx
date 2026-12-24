@@ -107,7 +107,7 @@ function Profile() {
 
       <h2 className="font-medium">Services</h2>
       {!data.services?.length && <Empty>No services yet.</Empty>}
-      <ul className="flex flex-col gap-2 text-sm">
+      <ul aria-label="Services" className="flex flex-col gap-2 text-sm">
         {data.services?.map((s) => (
           <li key={s.id} className="flex items-center gap-3">
             <span>

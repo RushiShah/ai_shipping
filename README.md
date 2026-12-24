@@ -6,10 +6,12 @@ A multi-tenant logistics operations platform. The full product is described in
 **What works today:** sign-in, multiple organizations, roles and permissions, projects and an
 audit log; carriers; shipments with a controlled lifecycle and timeline; a tracking simulator;
 the Control Tower dashboard with map and drill-down; CSV import and export; commercial invoices
-and packing lists (upload, review, compare, create a shipment).
+and packing lists (upload, review, compare, create a shipment); delay-risk warnings; carrier
+rate cards, performance figures and comparison.
 
-**Not built yet:** other document types, real document reading, delay-risk prediction, rate
-cards and freight invoices, exceptions, the AI Command Center and approvals.
+**Not built yet:** other document types, real document reading, a trained prediction model,
+freight invoice checking, live carrier rates and booking, exceptions, the AI Command Center and
+approvals.
 
 No external API keys are needed. All data is local demo data.
 
@@ -78,6 +80,31 @@ running** (`python -m app.devserver` starts it).
 
 An existing database needs `cd apps/api && uv run alembic upgrade head`. Shipments are then
 checked by the first sweep. The demo's quiet and stuck shipments appear after "Reset demo data".
+
+## Carrier rates, performance and comparison
+
+**Rate cards** belong to one carrier service and one route (origin country to destination
+country) for a period. Add them on the carrier's page or by CSV. Once a card has priced a
+shipment, only its end date can change; deactivate a service or carrier you cannot delete.
+
+**Expected price:** chargeable weight is the greater of actual weight and volume weight
+(length × width × height in cm ÷ the card's divisor; 5000 parcel and air, 3000 road, 1000
+ocean). The whole weight is charged at its band's rate, raised to the minimum charge, then
+each "always" surcharge is added. A shipment is priced with the card valid on its planned
+pickup date and repriced on changes until it is picked up; "Recalculate" does it on request.
+Entered quoted, estimated and actual costs are never changed.
+
+**Performance** counts shipments picked up in the period (default: the last 12 months):
+on-time and average transit over deliveries; delay rate (ever marked delayed, or delivered
+late) and exception rate (ever exception, damaged or lost) over all of them; average actual
+cost per currency. Under 10 shipments reads "Not enough data". A carrier is flagged on a route
+when its on-time rate is 10 points or more below all carriers together.
+
+**Comparison** follows one priority (cost, speed or reliability; the organization sets the
+default). It only advises, and never converts currencies.
+
+Demo rates are **invented** and labelled "Demo rates". An existing database needs
+`cd apps/api && uv run alembic upgrade head`, then "Reset demo data" on the Control Tower.
 
 ## Demo sign-ins
 
