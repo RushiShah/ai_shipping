@@ -1,4 +1,5 @@
 import { defineConfig } from "@playwright/test";
+import path from "node:path";
 
 // Own ports and the test database, so a running development setup is left alone.
 const API = "http://127.0.0.1:8010";
@@ -7,6 +8,10 @@ const env = {
   DATABASE_URL: "postgresql+psycopg://logistics_app:app_dev@127.0.0.1:5433/logistics_test",
   MIGRATION_DATABASE_URL:
     "postgresql+psycopg://logistics_owner:owner_dev@127.0.0.1:5433/logistics_test",
+  WORKER_DATABASE_URL:
+    "postgresql+psycopg://logistics_worker:worker_dev@127.0.0.1:5433/logistics_test",
+  DOCUMENT_STORAGE_DIR: path.join(__dirname, "../../var/e2e-documents"),
+  DOCUMENT_RETRY_DELAYS: "[1,1]",
   ENV: "test",
 };
 
@@ -17,7 +22,7 @@ export default defineConfig({
   webServer: [
     {
       command:
-        "uv run alembic upgrade head && uv run python -m app.demo.seed && uv run uvicorn app.main:app --port 8010",
+        "uv run alembic upgrade head && uv run python -m app.demo.seed && uv run python -m app.devserver --port 8010",
       cwd: "../api",
       env,
       url: `${API}/api/v1/ready`,

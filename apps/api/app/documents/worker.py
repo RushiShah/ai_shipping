@@ -13,6 +13,7 @@ from uuid import UUID
 from sqlalchemy import create_engine, or_, select
 from sqlalchemy.orm import Session, sessionmaker
 
+from app import all_models  # noqa: F401
 from app.config import settings
 from app.db import set_context
 from app.documents import fields, files

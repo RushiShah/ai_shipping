@@ -1,3 +1,5 @@
+import subprocess
+import sys
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
@@ -13,6 +15,7 @@ from tests.document_helpers import PDF, stored_files, uploaded
 from tests.helpers import API
 
 SAMPLES_ON_DISK = Path(__file__).resolve().parents[3] / "samples" / "documents"
+API_DIR = Path(__file__).resolve().parents[1]
 
 
 def later(seconds: float = 1) -> datetime:
@@ -158,3 +161,14 @@ def test_a_missing_stored_file_fails_cleanly(ctx):
     process_one(later())
     assert state(ctx).status == "failed"
     assert state(ctx).error == "The stored file could not be found"
+
+
+def test_the_worker_works_in_a_process_of_its_own(ctx):
+    """The API is not loaded there, so the worker must register every table it touches."""
+    sample(ctx, "matching-invoice.pdf")
+    run = "from app.documents.worker import process_one; assert process_one()"
+    done = subprocess.run(
+        [sys.executable, "-c", run], cwd=API_DIR, capture_output=True, text=True, timeout=60
+    )
+    assert done.returncode == 0, done.stderr[-2000:]
+    assert state(ctx).status == "needs_review"
