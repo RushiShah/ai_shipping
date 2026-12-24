@@ -6,6 +6,7 @@ it takes on the organization of one job. Rows are always locked document first, 
 """
 
 import logging
+import threading
 import time
 import traceback
 from collections.abc import Callable
@@ -25,6 +26,7 @@ from app.logging import JsonFormatter
 from app.risk.sweep import sweep_one
 
 MAX_ATTEMPTS = 3
+ERROR_PAUSE = 5.0
 STALE = timedelta(minutes=5)
 GAVE_UP = f"Reading failed after {MAX_ATTEMPTS} attempts. You can retry or enter it by hand"
 
@@ -165,15 +167,31 @@ def process_one(now: datetime | None = None, extractor: Extractor | None = None)
 
 
 def run_once() -> bool:
-    """One document and one due risk sweep. Neither can stop the other. False when idle."""
-    busy = False
-    for job in (lambda: process_one(), lambda: sweep_one(WorkerSession)):
+    """Handle one document. False when idle or after an error."""
+    try:
+        return process_one()
+    except Exception as error:
+        _log_failure("worker error", error)
+        time.sleep(ERROR_PAUSE)
+        return False
+
+
+def _sweep_until(stop: threading.Event) -> None:
+    while not stop.is_set():
         try:
-            busy = job() or busy
+            if not sweep_one(WorkerSession):
+                stop.wait(1)
         except Exception as error:
-            _log_failure("worker error", error)
-            time.sleep(5)
-    return busy
+            _log_failure("sweep error", error)
+            stop.wait(ERROR_PAUSE)
+
+
+def start_sweeper(stop: threading.Event) -> threading.Thread:
+    """Sweep on a thread of its own: a large organization takes minutes, and documents
+    must not wait for it."""
+    thread = threading.Thread(target=_sweep_until, args=(stop,), name="risk-sweep", daemon=True)
+    thread.start()
+    return thread
 
 
 def main() -> None:
@@ -183,6 +201,7 @@ def main() -> None:
     logger.handlers = [handler]
     logger.setLevel(logging.INFO)
     log.info("worker ready")
+    start_sweeper(threading.Event())
     while True:
         if not run_once():
             time.sleep(1)

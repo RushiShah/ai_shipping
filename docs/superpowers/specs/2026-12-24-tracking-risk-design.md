@@ -82,7 +82,7 @@ Fixed rules, each adding points **(my call on all values)**:
 - **Level:** High from 60, Medium from 30, otherwise Low. **At risk** = Medium or High.
 - **Delayed** keeps today's meaning (marked delayed, or estimate passed) and is shown instead of "At risk".
 - **Confidence:** High when there is a carrier timeline and tracking is fresh; Medium when one of the two is missing; Low when both are. Before pickup, tracking counts as fresh.
-- **Possible arrival window:** only when a step is overdue and a timeline exists. From the current estimated delivery to that date plus the days overdue. Labelled "Estimate, not a carrier commitment". It never overwrites the carrier's estimate.
+- **Possible arrival window:** only when a step is overdue and a timeline exists. From the current estimated delivery (or today, if later) to that date plus the days overdue; left out if that range has already passed (changed after review). Labelled "Estimate, not a carrier commitment". It never overwrites the carrier's estimate.
 - Finished shipments have no current risk.
 
 **This departs from the PRD:** it asks for a probability of late delivery. I show a level and the factors instead, because a percentage from hand-set rules on invented data would look more exact than it is. A real probability can come with a model trained on real history.

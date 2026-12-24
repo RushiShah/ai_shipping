@@ -8,7 +8,7 @@ from datetime import UTC, datetime
 from typing import Any
 from uuid import UUID
 
-from sqlalchemy import func, select
+from sqlalchemy import func, or_, select
 from sqlalchemy.dialects.postgresql import distinct_on
 from sqlalchemy.orm import Session
 
@@ -113,7 +113,11 @@ def _carrier_record(
 
 
 def _finding(level: str, confidence: str, factors: list[dict]) -> tuple:
-    return level, confidence, sorted(f["code"] for f in factors)
+    # What each factor is about, but not ages or counts, which only tick upwards.
+    about = sorted(
+        (f["code"], f["evidence"].get("status") or f["evidence"].get("step") or "") for f in factors
+    )
+    return level, confidence, about
 
 
 def _record(
@@ -152,7 +156,8 @@ def _record(
             factors=factors,
             window_from=window[0],
             window_to=window[1],
-            basis=result.basis,
+            # Kept so a carrier figure is not shown once the shipment moves project.
+            basis=result.basis | {"project_id": str(shipment.project_id)},
             trigger=trigger,
         )
     )
@@ -243,7 +248,13 @@ def check_organization(
     unfinished = select(Shipment).where(
         Shipment.organization_id == org_id,
         Shipment.deleted_at.is_(None),
-        Shipment.status.not_in(sorted(status.FINAL | {"draft"})),
+        # A warning still showing is included whatever the status: the check that should
+        # have cleared it may have failed.
+        or_(
+            Shipment.status.not_in(sorted(status.FINAL | {"draft"})),
+            Shipment.risk_level.is_not(None),
+            Shipment.risk_stale,
+        ),
     )
     ids = db.scalars(unfinished.with_only_columns(Shipment.id).order_by(Shipment.id)).all()
     if not commit:

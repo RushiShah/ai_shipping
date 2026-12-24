@@ -53,7 +53,6 @@ function Risk() {
             <option value="">Any</option>
             <option value="high">High</option>
             <option value="medium">Medium</option>
-            <option value="low">Low</option>
           </select>
         </Field>
         <label className="flex items-center gap-2 text-sm">
@@ -71,7 +70,11 @@ function Risk() {
 
       {list.error && <ErrorState error={list.error} retry={list.reload} />}
       {!list.error && !list.data && <Loading />}
-      {list.data?.items.length === 0 && <Empty>No shipments need attention.</Empty>}
+      {list.data?.items.length === 0 && (
+        <Empty>
+          {level || quiet ? "No shipments match these filters." : "No shipments need attention."}
+        </Empty>
+      )}
       {list.data && list.data.items.length > 0 && (
         <>
           <Table>

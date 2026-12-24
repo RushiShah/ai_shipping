@@ -10,6 +10,7 @@ from sqlalchemy import select
 from app.db import SessionLocal, set_context
 from app.documents import worker
 from app.documents.worker import WorkerSession
+from app.risk import service
 from app.risk.models import RiskSettings
 from app.risk.sweep import sweep_one
 from app.shipments.models import Shipment
@@ -85,16 +86,61 @@ def test_a_sweep_waits_for_an_event_in_progress(ctx):
     assert (current.status, current.risk_level, current.risk_stale) == ("delivered", None, False)
 
 
-def test_a_failing_sweep_does_not_stop_document_reading(monkeypatch):
-    read = []
+def test_a_check_that_failed_at_delivery_is_repaired_by_the_sweep(ctx, monkeypatch):
+    shipment = on_the_way(ctx)
+    sweep_one(WorkerSession, later(days=3))
+    assert row(ctx, shipment).risk_level == "medium"
+
+    def broken(_inputs):
+        raise ValueError("boom")
+
+    with monkeypatch.context() as patched:
+        patched.setattr(service, "evaluate", broken)
+        ctx.move(shipment, "out_for_delivery", "delivered")
+    assert row(ctx, shipment).risk_level == "medium"  # the check failed, the delivery did not
+    assert sweep_one(WorkerSession, later(days=4))
+    current = row(ctx, shipment)
+    assert (current.risk_level, current.risk_stale, current.risk) == (None, False, None)
+
+
+def test_a_long_sweep_does_not_hold_up_document_reading(monkeypatch):
+    started, release, read = threading.Event(), threading.Event(), []
+
+    def slow(_sessions):
+        started.set()
+        release.wait(timeout=30)
+        return False
+
+    monkeypatch.setattr(worker, "sweep_one", slow)
+    monkeypatch.setattr(worker, "process_one", lambda: read.append(1) or False)
+    stop = threading.Event()
+    sweeper = worker.start_sweeper(stop)
+    try:
+        assert started.wait(timeout=5)
+        assert worker.run_once() is False and read == [1]
+    finally:
+        stop.set()
+        release.set()
+        sweeper.join(timeout=10)
+    assert not sweeper.is_alive()
+
+
+def test_a_failing_sweep_is_tried_again(monkeypatch):
+    calls, again = [], threading.Event()
 
     def broken(_sessions):
+        calls.append(1)
+        if len(calls) > 1:
+            again.set()
         raise RuntimeError("database gone")
 
     monkeypatch.setattr(worker, "sweep_one", broken)
-    monkeypatch.setattr(worker, "process_one", lambda: read.append(1) or False)
-    assert worker.run_once() is False
-    assert read == [1]
+    monkeypatch.setattr(worker, "ERROR_PAUSE", 0.01)
+    stop = threading.Event()
+    sweeper = worker.start_sweeper(stop)
+    assert again.wait(timeout=5)
+    stop.set()
+    sweeper.join(timeout=10)
 
 
 def test_the_worker_process_can_sweep_on_its_own(ctx):

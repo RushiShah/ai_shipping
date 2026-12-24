@@ -336,6 +336,7 @@ def _risk_inputs(shipment: Shipment) -> tuple:
     """The fields a person can edit that the delay-risk rules read."""
     return (
         shipment.mode,
+        shipment.project_id,
         shipment.planned_pickup,
         shipment.estimated_delivery,
         shipment.carrier_id,

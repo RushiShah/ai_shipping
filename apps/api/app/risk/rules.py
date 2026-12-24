@@ -3,7 +3,7 @@
 from dataclasses import dataclass
 from datetime import UTC, date, datetime, timedelta
 
-from app.risk.timeline import Seen, Step, expected
+from app.risk.timeline import Seen, Step, collected, expected
 from app.shipments import status
 
 STALE_HOURS: dict[str, int] = {"parcel": 24, "road": 48, "air": 24, "ocean": 120}
@@ -97,6 +97,9 @@ def _overdue(data: Inputs, steps: list[Step]) -> tuple[Factor, int] | None:
 
 def _stale(data: Inputs) -> Factor | None:
     if data.status not in _WITH_CARRIER:
+        return None
+    # An exception can happen before pickup, when the carrier has nothing to report on.
+    if data.status == "exception" and not collected(data.events):
         return None
     last = _latest(data.events)
     if last is None:
@@ -193,7 +196,10 @@ def evaluate(data: Inputs) -> Result | None:
     known = bool(steps) + (stale is None)
     window = None
     if overdue and data.estimated_delivery:
-        window = (data.estimated_delivery, data.estimated_delivery + timedelta(days=overdue[1]))
+        end = data.estimated_delivery + timedelta(days=overdue[1])
+        # A range that is already over tells nobody anything.
+        if end >= data.today:
+            window = (max(data.estimated_delivery, data.today), end)
     pickups = [e.at for e in data.events if e.code == "picked_up"]
     start = min(pickups).astimezone(UTC).date() if pickups else data.planned_pickup
     last = _latest(data.events)

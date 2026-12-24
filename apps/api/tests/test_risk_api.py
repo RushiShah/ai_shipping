@@ -231,3 +231,19 @@ def test_dashboard_counts_match_the_filtered_list(ctx):
     for name in ("at_risk", "stale"):
         listed = ctx.client.get(f"{API}/shipments", params={"flag": name}).json()["total"]
         assert counts[name] == listed > 0, name
+
+
+def test_the_record_ignores_deliveries_nothing_was_watching(ctx):
+    from sqlalchemy import update
+
+    from app.shipments.models import Shipment
+
+    shipment = on_the_way(ctx)
+    ctx.move(shipment, "out_for_delivery", "delivered")
+    _set_due(ctx, shipment, 1)
+    assert ctx.client.get(f"{API}/risk/record").json()["late"] == 1
+    with SessionLocal() as db:  # as a delivery made before risk checks existed
+        set_context(db, org_id=ctx.org.id)
+        db.execute(update(Shipment).values(risk_checked_at=None))
+        db.commit()
+    assert ctx.client.get(f"{API}/risk/record").json()["late"] == 0

@@ -60,10 +60,14 @@ def assessments(context: Context, shipment: Shipment) -> list[AssessmentOut]:
         .where(RiskAssessment.shipment_id == shipment.id)
         .order_by(RiskAssessment.assessed_at.desc())
     )
-    return [
-        AssessmentOut(**{name: getattr(row, name) for name in AssessmentOut.model_fields})
-        for row in rows
-    ]
+    found = []
+    for row in rows:
+        values = {name: getattr(row, name) for name in AssessmentOut.model_fields}
+        # A carrier's figures belong to the project they were counted in.
+        if row.basis.get("project_id") != str(shipment.project_id):
+            values["factors"] = [f for f in row.factors if f["code"] != "carrier_record"]
+        found.append(AssessmentOut(**values))
+    return found
 
 
 def risk_list(
@@ -139,7 +143,8 @@ def record(context: Context) -> RecordOut:
     )
     rows = context.db.execute(
         repo.visible(context)
-        .where(repo.MEASURABLE, watched)
+        # Delivered before risk checks existed means nothing was watching.
+        .where(repo.MEASURABLE, watched, Shipment.risk_checked_at.is_not(None))
         .with_only_columns(
             func.coalesce(Shipment.estimate_at_pickup, Shipment.estimated_delivery),
             Shipment.actual_delivery,

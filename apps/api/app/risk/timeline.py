@@ -34,6 +34,11 @@ _REACHED = {
 }
 
 
+def collected(events: list[Seen]) -> bool:
+    """Whether the events show the carrier ever had the goods."""
+    return any(e.code in _REACHED for e in events)
+
+
 def expected(
     planned_pickup: date | None, transit_days: int | None, events: list[Seen]
 ) -> list[Step]:

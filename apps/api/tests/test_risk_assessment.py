@@ -53,7 +53,7 @@ def ingest(ctx, shipment, **event):
 
 def in_exception(ctx, **extra):
     shipment = ctx.create(**extra)
-    ctx.move(shipment, "ready_for_dispatch", "booked", "pickup_scheduled", "exception")
+    ctx.move(shipment, "ready_for_dispatch", "booked", "pickup_scheduled", "picked_up", "exception")
     return shipment
 
 
@@ -236,3 +236,30 @@ def test_a_bulk_check_survives_one_bad_shipment(ctx, monkeypatch):
         db.commit()
     assert row(ctx, good).risk_level == "high"
     assert row(ctx, bad).risk_level == "medium"
+
+
+def test_history_records_a_new_status_behind_the_same_rule(ctx):
+    shipment = ctx.create()
+    ctx.move(shipment, "ready_for_dispatch", "booked", "pickup_scheduled", "picked_up")
+    ctx.move(shipment, "in_transit", "customs_hold", "exception")
+    texts = [a.factors[0]["text"] for a in history(ctx, shipment)]
+    assert texts == ["The shipment is marked customs hold", "The shipment is marked exception"]
+
+
+def test_moving_project_drops_the_old_projects_carrier_figures(ctx):
+    carrier = ctx.client.post(
+        f"{API}/carriers", json={"name": "Slow", "code": "SLOW", "modes": ["road"]}
+    ).json()["id"]
+    _delivered_late(ctx, UUID(ctx.project), UUID(carrier), 10)
+    shipment = in_exception(ctx, carrier_id=carrier)
+    assert row(ctx, shipment).risk_score == 50
+    other = factories.add_project(ctx.org, "Other")
+    moved = ctx.client.patch(
+        f"{API}/shipments/{shipment['id']}",
+        json={"version": ctx.get(shipment)["version"], "project_id": str(other)},
+    )
+    assert moved.status_code == 200, moved.text
+    detail = moved.json()
+    assert detail["risk"]["score"] == 40
+    shown = [f["code"] for a in detail["assessments"] for f in a["factors"]]
+    assert "carrier_record" not in shown and "problem_status" in shown

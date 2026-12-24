@@ -194,3 +194,27 @@ def test_drafts_and_finished_shipments_have_no_risk(state):
 
 def test_the_default_stale_limits():
     assert STALE_HOURS == {"parcel": 24, "road": 48, "air": 24, "ocean": 120}
+
+
+def test_an_exception_before_pickup_is_not_stale():
+    before = inputs(
+        status="exception", events=[seen("pickup_scheduled", 100), seen("exception", 90)]
+    )
+    assert evaluate(before).stale is False
+    after = inputs(status="exception", events=[seen("picked_up", 100), seen("exception", 90)])
+    assert evaluate(after).stale is True
+
+
+def test_a_window_that_has_already_passed_is_not_offered():
+    old = inputs(
+        planned_pickup=date(2026, 2, 1),
+        estimated_delivery=date(2026, 2, 10),
+        events=[seen("departed", 1)],
+    )
+    assert evaluate(old).window == (TODAY, date(2026, 3, 8))  # 26 days after the estimate
+    older = inputs(
+        planned_pickup=date(2026, 2, 26),
+        estimated_delivery=date(2026, 2, 10),
+        events=[seen("departed", 1)],
+    )
+    assert evaluate(older).window is None  # one day overdue: 10-11 Feb is long gone
