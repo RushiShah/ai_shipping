@@ -99,3 +99,39 @@ test("typed filters survive the option lists arriving late", async ({ page }) =>
   await expect(combo(page, "Carrier").getByRole("option")).not.toHaveCount(1);
   await expect(search).toHaveValue("typed early");
 });
+
+async function newDraft(page: Page, reference: string) {
+  await page.goto("/shipments/new");
+  await page.getByRole("textbox", { name: "Reference", exact: true }).fill(reference);
+  await page.getByRole("button", { name: "Next" }).click();
+  await page.getByRole("textbox", { name: "Origin city" }).fill("Pune");
+  await page.getByRole("textbox", { name: "Origin country (2 letters)" }).fill("IN");
+  await page.getByRole("textbox", { name: "Destination city" }).fill("Dubai");
+  await page.getByRole("textbox", { name: "Destination country (2 letters)" }).fill("AE");
+  await page.getByRole("textbox", { name: "Consignee" }).fill("Wrong Name");
+  await page.getByRole("button", { name: "Next" }).click();
+  await page.getByRole("button", { name: "Create draft" }).click();
+  await expect(page.getByText(reference)).toBeVisible();
+}
+
+test("choose a carrier service, then correct parties and cargo", async ({ page }) => {
+  await signIn(page, "operator@northwind.example");
+  await newDraft(page, `EDIT-${Date.now()}`);
+
+  await page.getByText("Edit details").click();
+  await combo(page, "Carrier").selectOption({ label: "Meridian Express" });
+  await combo(page, "Carrier service").selectOption({ label: "Priority Parcel" });
+  await page.getByRole("button", { name: "Save changes" }).click();
+  await expect(page.getByRole("definition").filter({ hasText: "Priority Parcel" })).toBeVisible();
+
+  await page.getByText("Edit parties and cargo").click();
+  await page.getByRole("textbox", { name: "Consignee name" }).fill("Right Name");
+  await page.getByRole("textbox", { name: "Pickup address" }).fill("12 Dock Road");
+  await page.getByRole("button", { name: "Add package" }).click();
+  await page.getByRole("spinbutton", { name: "Package 1 count" }).fill("3");
+  await page.getByRole("spinbutton", { name: "Package 1 weight" }).fill("7.5");
+  await page.getByRole("button", { name: "Save parties and cargo" }).click();
+  await expect(page.getByText("Consignee: Right Name")).toBeVisible();
+  await expect(page.getByText("Pickup address: 12 Dock Road")).toBeVisible();
+  await expect(page.getByText("3 package(s), 7.500 kg each")).toBeVisible();
+});

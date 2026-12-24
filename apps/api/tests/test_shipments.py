@@ -248,3 +248,18 @@ def test_other_organization_is_404_and_writes_are_audited(ctx, db_session):
     login(ctx.client, "b@example.com")
     assert ctx.client.get(f"{API}/shipments/{shipment['id']}").status_code == 404
     assert refs(ctx.client) == []
+
+
+def test_changing_or_clearing_the_carrier_drops_the_old_service(ctx):
+    first, second = make_carrier(ctx.client, "AAA"), make_carrier(ctx.client, "BBB")
+    service = ctx.client.post(
+        f"{API}/carriers/{first}/services",
+        json={"name": "S", "mode": "road", "service_level": "standard", "transit_days": 2},
+    ).json()["id"]
+    for index, new_carrier in enumerate((second, None)):
+        shipment = ctx.create(reference=f"C-{index}", carrier_id=first, carrier_service_id=service)
+        r = ctx.client.patch(
+            f"{API}/shipments/{shipment['id']}", json={"version": 1, "carrier_id": new_carrier}
+        )
+        assert r.status_code == 200, r.text
+        assert r.json()["carrier_id"] == new_carrier and r.json()["carrier_service_id"] is None

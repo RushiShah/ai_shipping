@@ -67,3 +67,14 @@ test("saving a role's permissions confirms and keeps the role open", async ({ pa
   await expect(role.getByText("1 permissions")).toBeVisible();
   await expect(role.getByText("Saved")).toBeVisible();
 });
+
+test("an administrator can limit an existing user to one project", async ({ page }) => {
+  await signIn(page, "org_admin@northwind.example");
+  await page.getByRole("link", { name: "Users" }).click();
+  const row = page.getByRole("row").filter({ hasText: "finance@northwind.example" });
+  await row.getByText("All projects", { exact: true }).click();
+  await row.getByRole("checkbox", { name: "Access to all projects" }).uncheck();
+  await row.getByRole("checkbox", { name: "Gulf Distribution" }).check();
+  await row.getByRole("button", { name: "Save access" }).click();
+  await expect(row.getByText("1 project", { exact: true })).toBeVisible();
+});

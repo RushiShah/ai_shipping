@@ -214,6 +214,7 @@ class HistoryOut(Schema):
 
 class ShipmentDetail(ShipmentOut):
     carrier_service_id: UUID | None
+    carrier_service_name: str | None
     declared_value: Decimal | None
     declared_currency: str | None
     parties: list[PartyIn]

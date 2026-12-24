@@ -129,6 +129,9 @@ def detail(
     return ShipmentDetail(
         **row_out(row).model_dump(),
         carrier_service_id=shipment.carrier_service_id,
+        carrier_service_name=db.scalar(
+            select(CarrierService.name).where(CarrierService.id == shipment.carrier_service_id)
+        ),
         declared_value=shipment.declared_value,
         declared_currency=shipment.declared_currency,
         parties=children(ShipmentParty, PartyIn, ShipmentParty.role),
@@ -329,8 +332,12 @@ def update(context: Context, shipment_id: UUID, data: ShipmentUpdateIn) -> Shipm
     _check_version(shipment, data.version)
     before = _snapshot(shipment)
     estimate = shipment.estimated_delivery
+    carrier = shipment.carrier_id
     for name, value in data.model_dump(exclude_unset=True, exclude={"version", *CHILDREN}).items():
         setattr(shipment, name, value)
+    # A service belongs to one carrier: it cannot follow the shipment to another.
+    if shipment.carrier_id != carrier and "carrier_service_id" not in data.model_fields_set:
+        shipment.carrier_service_id = None
     if shipment.declared_value is not None and not shipment.declared_currency:
         raise AppError(422, "validation_error", "A declared value needs a currency")
     with context.db.no_autoflush:

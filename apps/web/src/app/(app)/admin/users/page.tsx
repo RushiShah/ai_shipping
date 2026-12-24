@@ -49,6 +49,7 @@ function Users() {
               <TableHead>Name</TableHead>
               <TableHead>Email</TableHead>
               <TableHead>Role</TableHead>
+              <TableHead>Projects</TableHead>
               <TableHead>Status</TableHead>
               <TableHead>
                 <span className="sr-only">Actions</span>
@@ -80,6 +81,15 @@ function Users() {
                   )}
                 </TableCell>
                 <TableCell>
+                  <ProjectAccess
+                    // Rebuilt after a save so it shows what the server now holds.
+                    key={`${user.all_projects}:${user.project_ids.join()}`}
+                    user={user}
+                    disabled={busy || !can("users:update")}
+                    onSave={(body) => update(user.membership_id, body)}
+                  />
+                </TableCell>
+                <TableCell>
                   <Badge variant={user.is_active ? "secondary" : "outline"}>
                     {user.is_active ? "Active" : "Deactivated"}
                   </Badge>
@@ -103,6 +113,67 @@ function Users() {
       )}
       <Pager page={page} pageSize={50} total={users.data.total} onPage={setPage} />
     </>
+  );
+}
+
+function ProjectAccess({
+  user,
+  disabled,
+  onSave,
+}: {
+  user: Schemas["MemberOut"];
+  disabled: boolean;
+  onSave: (body: Schemas["MemberUpdateIn"]) => void;
+}) {
+  const projects = useLoad<Schemas["Page_ProjectOut_"]>("/projects", { page_size: 100 });
+  const [all, setAll] = useState(user.all_projects);
+  const [chosen, setChosen] = useState(new Set(user.project_ids));
+  const count = user.project_ids.length;
+
+  function toggle(id: string) {
+    const next = new Set(chosen);
+    if (!next.delete(id)) next.add(id);
+    setChosen(next);
+  }
+
+  return (
+    <details>
+      <summary className="cursor-pointer">
+        {user.all_projects ? "All projects" : `${count} project${count === 1 ? "" : "s"}`}
+      </summary>
+      <div className="mt-2 flex flex-col gap-1">
+        <label className="flex items-center gap-2">
+          <input
+            type="checkbox"
+            checked={all}
+            disabled={disabled}
+            onChange={(e) => setAll(e.target.checked)}
+          />
+          Access to all projects
+        </label>
+        {!all &&
+          projects.data?.items.map((project) => (
+            <label key={project.id} className="flex items-center gap-2">
+              <input
+                type="checkbox"
+                checked={chosen.has(project.id)}
+                disabled={disabled}
+                onChange={() => toggle(project.id)}
+              />
+              {project.name}
+            </label>
+          ))}
+        <Button
+          variant="outline"
+          size="sm"
+          className="self-start"
+          disabled={disabled}
+          onClick={() => onSave({ all_projects: all, project_ids: all ? [] : [...chosen] })}
+        >
+          Save access
+        </Button>
+      </div>
+    </details>
   );
 }
 

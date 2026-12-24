@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 
+import { CargoEditor } from "@/components/cargo-editor";
 import { Field, selectClass, useAction } from "@/components/form";
 import { Require } from "@/components/require";
 import { BasicFields, RouteFields, shipmentBody, ValueFields } from "@/components/shipment-fields";
@@ -132,6 +133,7 @@ function View({ shipment, reload }: { shipment: Shipment; reload: () => void }) 
                 ["Route", `${shipment.origin_city}, ${shipment.origin_country} → ${shipment.destination_city}, ${shipment.destination_country}`],
                 ["Project", shipment.project_name],
                 ["Carrier", shipment.carrier_name ?? "—"],
+                ["Carrier service", shipment.carrier_service_name ?? "—"],
                 ["Tracking number", shipment.tracking_number || "—"],
                 ["Mode and service", `${label(shipment.mode)} ${shipment.service_level}`],
                 ["Planned pickup", formatDate(shipment.planned_pickup)],
@@ -243,6 +245,9 @@ function View({ shipment, reload }: { shipment: Shipment; reload: () => void }) 
       </div>
 
       {can("shipments:update") && <Edit shipment={shipment} onSaved={reload} />}
+      {can("shipments:update") && (
+        <CargoEditor key={shipment.version} shipment={shipment} onSaved={reload} />
+      )}
       <Link href="/shipments" className="text-sm underline">
         Back to shipments
       </Link>

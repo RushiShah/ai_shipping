@@ -1370,6 +1370,8 @@ export interface components {
             is_at_risk: boolean;
             /** Carrier Service Id */
             carrier_service_id: string | null;
+            /** Carrier Service Name */
+            carrier_service_name: string | null;
             /** Declared Value */
             declared_value: string | null;
             /** Declared Currency */

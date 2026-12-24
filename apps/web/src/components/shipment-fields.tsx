@@ -1,5 +1,7 @@
 "use client";
 
+import { useState } from "react";
+
 import { Field, selectClass } from "@/components/form";
 import { Input } from "@/components/ui/input";
 import type { Schemas } from "@/lib/me";
@@ -13,6 +15,8 @@ export function BasicFields({ values = {} }: { values?: Values }) {
   const { can } = useSession();
   const projects = useLoad<Schemas["Page_ProjectOut_"]>("/projects", { page_size: 100 });
   const carriers = useLoad<Schemas["Page_CarrierOut_"]>("/carriers", { page_size: 100 });
+  const [carrierId, setCarrierId] = useState(values.carrier_id ?? "");
+  const services = carriers.data?.items.find((c) => c.id === carrierId)?.services ?? [];
   if (projects.loading || (can("carriers:view") && carriers.loading)) return <p>Loading…</p>;
 
   return (
@@ -50,7 +54,12 @@ export function BasicFields({ values = {} }: { values?: Values }) {
       </Field>
       {can("carriers:view") && (
         <Field label="Carrier">
-          <select name="carrier_id" className={selectClass} defaultValue={values.carrier_id ?? ""}>
+          <select
+            name="carrier_id"
+            className={selectClass}
+            value={carrierId}
+            onChange={(e) => setCarrierId(e.target.value)}
+          >
             <option value="">Not assigned</option>
             {carriers.data?.items
               .filter((c) => c.is_active || c.id === values.carrier_id)
@@ -59,6 +68,27 @@ export function BasicFields({ values = {} }: { values?: Values }) {
                   {c.name}
                 </option>
               ))}
+          </select>
+        </Field>
+      )}
+      {services.length > 0 && (
+        <Field label="Carrier service">
+          <select
+            key={carrierId}
+            name="carrier_service_id"
+            className={selectClass}
+            defaultValue={
+              services.some((s) => s.id === values.carrier_service_id)
+                ? (values.carrier_service_id ?? "")
+                : ""
+            }
+          >
+            <option value="">Not chosen</option>
+            {services.map((s) => (
+              <option key={s.id} value={s.id}>
+                {s.name}
+              </option>
+            ))}
           </select>
         </Field>
       )}
@@ -124,6 +154,9 @@ export function shipmentBody(form: FormData) {
     tracking_number: text("tracking_number"),
     // Absent when the role cannot see carriers: leave the assignment alone.
     ...(form.has("carrier_id") ? { carrier_id: optional("carrier_id") } : {}),
+    ...(form.has("carrier_service_id")
+      ? { carrier_service_id: optional("carrier_service_id") }
+      : {}),
     origin_city: text("origin_city"),
     origin_country: text("origin_country"),
     destination_city: text("destination_city"),
