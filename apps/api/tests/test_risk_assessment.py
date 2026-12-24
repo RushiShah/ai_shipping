@@ -1,9 +1,9 @@
 from datetime import UTC, date, datetime, timedelta
 from uuid import UUID
 
-from sqlalchemy import select
+from sqlalchemy import event, select
 
-from app.db import SessionLocal, set_context
+from app.db import SessionLocal, engine, set_context
 from app.risk import rules, service
 from app.risk.models import RiskAssessment
 from app.shipments.models import Shipment
@@ -197,3 +197,42 @@ def test_the_stored_stale_limit_overrides_the_default(ctx):
         db.commit()
     check(ctx, shipment, timedelta(hours=2))
     assert row(ctx, shipment).risk_stale is True
+
+
+def test_a_bulk_check_does_not_query_once_per_shipment(ctx):
+    """Seeding and simulating check every shipment while someone waits."""
+    shipments = [in_exception(ctx, reference=f"BULK-{i}") for i in range(6)]
+    statements: list[str] = []
+
+    def note(_conn, _cursor, statement, *_):
+        statements.append(statement)
+
+    later = datetime.now(UTC) + timedelta(hours=72)
+    event.listen(engine, "before_cursor_execute", note)
+    try:
+        with SessionLocal() as db:
+            assert service.check_organization(db, ctx.org.id, later, commit=False) == 6
+            db.commit()
+    finally:
+        event.remove(engine, "before_cursor_execute", note)
+    assert len(statements) <= 12, statements
+    assert {row(ctx, s).risk_level for s in shipments} == {"high"}
+    assert [len(history(ctx, s)) for s in shipments] == [2] * 6
+
+
+def test_a_bulk_check_survives_one_bad_shipment(ctx, monkeypatch):
+    bad = in_exception(ctx, reference="BAD", mode="air")
+    good = in_exception(ctx, reference="GOOD")
+
+    def flaky(inputs):
+        if inputs.mode == "air":
+            raise ValueError("boom")
+        return rules.evaluate(inputs)
+
+    monkeypatch.setattr(service, "evaluate", flaky)
+    later = datetime.now(UTC) + timedelta(hours=72)
+    with SessionLocal() as db:
+        assert service.check_organization(db, ctx.org.id, later, commit=False) == 1
+        db.commit()
+    assert row(ctx, good).risk_level == "high"
+    assert row(ctx, bad).risk_level == "medium"
