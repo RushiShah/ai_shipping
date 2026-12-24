@@ -2,6 +2,7 @@ import { defineConfig } from "@playwright/test";
 import path from "node:path";
 
 // Own ports and the test database, so a running development setup is left alone.
+// The test database is rebuilt on each run: tests change what they find.
 const API = "http://127.0.0.1:8010";
 const WEB = "http://127.0.0.1:3010";
 const env = {
@@ -22,7 +23,7 @@ export default defineConfig({
   webServer: [
     {
       command:
-        "uv run alembic upgrade head && uv run python -m app.demo.seed && uv run python -m app.devserver --port 8010",
+        "uv run alembic downgrade base && uv run alembic upgrade head && uv run python -m app.demo.seed && uv run python -m app.devserver --port 8010",
       cwd: "../api",
       env,
       url: `${API}/api/v1/ready`,
