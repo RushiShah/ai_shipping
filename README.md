@@ -3,12 +3,13 @@
 A multi-tenant logistics operations platform. The full product is described in
 [requirements.md](requirements.md) and is built in releases.
 
-**What works today (release 1):** sign-in, multiple organizations, roles and permissions,
-projects and an audit log; carriers; shipments with a controlled lifecycle and timeline; a
-tracking simulator; the Control Tower dashboard with map and drill-down; CSV import and export.
+**What works today:** sign-in, multiple organizations, roles and permissions, projects and an
+audit log; carriers; shipments with a controlled lifecycle and timeline; a tracking simulator;
+the Control Tower dashboard with map and drill-down; CSV import and export; commercial invoices
+and packing lists (upload, review, compare, create a shipment).
 
-**Not built yet:** documents, delay-risk prediction, rate cards and freight invoices,
-exceptions, the AI Command Center and approvals.
+**Not built yet:** other document types, real document reading, delay-risk prediction, rate
+cards and freight invoices, exceptions, the AI Command Center and approvals.
 
 No external API keys are needed. All data is local demo data.
 
@@ -28,6 +29,16 @@ uv run python -m app.demo.seed       # demo organizations, users, carriers, 500 
 uv run uvicorn app.main:app --reload # API on port 8000
 ```
 
+Documents are read by a second process. Without it, uploads stay "Queued". In another
+terminal:
+
+```bash
+cd apps/api
+uv run python -m app.documents.worker
+```
+
+`uv run python -m app.devserver` starts the API and the worker together, without auto-reload.
+
 In a second terminal:
 
 ```bash
@@ -35,6 +46,23 @@ cd apps/web
 pnpm install
 pnpm dev                             # http://localhost:3000
 ```
+
+### If your database was created before documents were added
+
+The worker signs in to the database with its own restricted role. A new database gets it
+automatically. Add it to an existing one once, without losing data, then migrate:
+
+```bash
+docker compose exec postgres psql -U postgres -c "CREATE ROLE logistics_worker LOGIN PASSWORD 'worker_dev' NOSUPERUSER NOBYPASSRLS"
+cd apps/api && uv run alembic upgrade head && uv run python -m app.demo.seed
+```
+
+## Trying documents
+
+Reading is **simulated**: it only understands the files in [samples/documents](samples/documents/).
+Upload `matching-invoice.pdf` with `matching-packing-list.pdf` for the straight path, or the
+`differences-` pair to see disagreements. Any other PDF or image fails to read and can be
+entered by hand. Uploaded files are kept in `var/documents` (`DOCUMENT_STORAGE_DIR`).
 
 ## Demo sign-ins
 
@@ -70,7 +98,8 @@ cd ../web && pnpm gen:api
 
 ## Start over
 
-`docker compose down -v` deletes the local database.
+`docker compose down -v` deletes the local database. Delete `var/documents` to remove the
+uploaded files.
 
 ## Documentation
 

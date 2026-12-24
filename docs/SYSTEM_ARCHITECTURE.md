@@ -9,6 +9,9 @@ The database checks the organization again.
 
 ```
 Browser ── Next.js ── /api/* ──> FastAPI ──> PostgreSQL (row-level security)
+                                    │              ▲
+                                    ▼              │ job queue
+                               file storage <── worker (reads documents)
 ```
 
 ## API (`apps/api/app`)
@@ -22,6 +25,7 @@ Browser ── Next.js ── /api/* ──> FastAPI ──> PostgreSQL (row-lev
 | `tracking` | The one ingestion path for events, whatever their source |
 | `dashboard` | Control Tower figures |
 | `importexport` | CSV import and export |
+| `documents` | Upload, the reading worker, review, cross-checks, document sets |
 | `demo` | Seed data, simulator and reset for demo organizations |
 | `db`, `errors`, `logging`, `pagination`, `config` | Shared plumbing |
 
@@ -49,6 +53,21 @@ Status changes only happen through `tracking.service.ingest`. An event changes t
 the lifecycle allows the move and no newer event has already set it; otherwise it is kept on
 the timeline only. A person's manual change is checked against the lifecycle and then applied.
 Future carrier adapters translate their events into `tracking.schemas.EventIn`.
+
+## Documents
+
+A document set holds the files for one consignment and may be linked to one shipment. Upload
+stores the file and queues a job in the same transaction. The worker claims a job with
+`FOR UPDATE SKIP LOCKED`, takes on that organization, and saves what was read. It tries three
+times, and takes back a job locked for over five minutes. Rows are locked set, then document,
+then job.
+
+What was read (`document_extractions`) is never edited. People edit a copy, and each change is
+recorded. Differences between documents are computed when asked for, not stored.
+
+Storage, malware scanning and extraction sit behind small functions in `documents/files.py`
+and `documents/extraction.py`; the current ones are local or simulated. See
+[ADR 0004](ADR/0004-postgres-job-queue.md).
 
 ## Web (`apps/web/src`)
 

@@ -9,6 +9,13 @@ The contract is generated from the code. With the API running, open
 - Lists take `page` and `page_size` (at most 100) and return `{items, total, page, page_size}`.
 - Errors are `{"error": {"code": "...", "message": "..."}}`.
 
+## Documents
+
+`POST /documents` takes one file (multipart `file`, plus `project_id` to start a set or
+`set_id` to add to one). Review uses `PATCH /documents/{id}` and `POST
+/documents/{id}/confirm|type|retry|move`, each with the document's `version`. Sets are at
+`/document-sets/{id}`, with `shipment-draft`, `shipment` and `shipment-link` below.
+
 | Code | Status | Meaning |
 |---|---|---|
 | `not_authenticated` | 401 | No valid session |
@@ -23,4 +30,10 @@ The contract is generated from the code. With the API running, open
 | `last_admin`, `carrier_in_use`, `not_a_draft` | 409 | Not allowed in the current state |
 | `too_many_attempts` | 429 | Sign-in temporarily blocked |
 | `validation_error`, `invalid_file`, `missing_columns`, `unknown_columns`, `too_many_rows` | 422 | Bad input |
-| `file_too_large` | 413 | Upload over 2 MB |
+| `file_too_large` | 413 | CSV over 2 MB, or document over 10 MB |
+| `unsupported_file` | 415 | Not a PDF, PNG or JPG, or the content disagrees with the name |
+| `file_rejected`, `inactive_project` | 422 | Failed the malware check; the project is inactive |
+| `file_missing` | 404 | The stored file is gone |
+| `not_ready`, `incomplete` | 409 | Wrong document state; fields still missing or unchecked |
+| `set_linked`, `already_linked`, `link_is_permanent`, `project_mismatch` | 409 | The set's shipment link forbids it |
+| `not_confirmed`, `duplicate_type`, `differences_not_acknowledged` | 409 | The set cannot create a shipment yet |

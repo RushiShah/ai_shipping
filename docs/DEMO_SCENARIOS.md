@@ -3,8 +3,8 @@
 All data is invented. Sign in with the accounts in the [README](../README.md).
 
 To start from a clean state: sign in as `org_admin@northwind.example`, and on the Control Tower
-choose **Reset demo data** and confirm. This replaces the demo organization's shipments and
-carriers.
+choose **Reset demo data** and confirm. This replaces the demo organization's shipments,
+carriers and documents.
 
 ## 1. What is happening?
 
@@ -35,7 +35,14 @@ carrier code such as `MRD`), check the file, then import.
 As `viewer@northwind.example` the same screens are read-only. As the administrator, open
 **Audit log** to see who did what.
 
+## 7. Documents to shipment
+
+As `operator@northwind.example`, open **Documents**. The demo data holds a confirmed pair, a
+pair that disagrees and a failed file. Or upload the matching pair from `samples/documents`,
+confirm both, and choose **Create shipment**. With `low-confidence-invoice.pdf`, Confirm stays
+off until the doubtful fields are edited or ticked. The reading worker must be running.
+
 ## Not in this release
 
-Document upload, delay-risk scoring, carrier comparison, invoice checks, approvals and the AI
+Delay-risk scoring, carrier comparison, invoice checks, approvals and the AI
 Command Center.

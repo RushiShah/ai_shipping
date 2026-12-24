@@ -17,6 +17,11 @@ Migrations: `apps/api/migrations`. IDs are UUIDs; times are UTC.
 | `shipment_parties`, `_addresses`, `_items`, `_packages`, `_notes`, `_costs`, `_estimates` | Details of a shipment | tenant |
 | `shipment_status_history`, `shipment_events` | Lifecycle and timeline; events are unique per source and external ID | tenant |
 
+| `document_sets` | Documents of one consignment; project, and the linked shipment | tenant |
+| `documents` | One stored file, its status and reviewed data; `version` guards edits | tenant |
+| `document_extractions`, `document_changes` | What was read, and each correction | tenant |
+| `document_jobs` | The reading queue: ids only | tenant, visible to the worker |
+
 ## Tenant isolation
 
 Every tenant table has `organization_id` and a policy, enabled and forced, comparing it with
@@ -30,3 +35,7 @@ from referring to another's.
 The API connects as `logistics_app`, which does not own the tables, cannot bypass row-level
 security, and cannot update or delete audit rows. Migrations run as `logistics_owner`.
 **Every new tenant table needs `organization_id`, a policy, and explicit grants.**
+
+The worker connects as `logistics_worker`, which also cannot bypass row-level security. It may
+see `document_jobs` across organizations and nothing else until it sets one job's
+organization. It has no access to users, sessions or shipments.
