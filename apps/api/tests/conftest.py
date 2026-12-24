@@ -7,6 +7,7 @@ os.environ["MIGRATION_DATABASE_URL"] = (
     "postgresql+psycopg://logistics_owner:owner_dev@127.0.0.1:5433/logistics_test"
 )
 os.environ["ENV"] = "test"
+os.environ["DEMO_SHIPMENTS"] = "40"
 
 import pytest  # noqa: E402
 from fastapi.testclient import TestClient  # noqa: E402

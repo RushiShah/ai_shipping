@@ -4,7 +4,7 @@ import pytest
 
 from app.identity.permissions import ROLE_TEMPLATES
 from tests import factories
-from tests.helpers import API, login
+from tests.helpers import API, code, login
 
 X = str(uuid4())
 
@@ -55,6 +55,8 @@ ENDPOINTS = [
     ("post", f"/shipments/{X}/status", {"to": "booked", "version": 1}, "shipments:update"),
     ("post", f"/shipments/{X}/notes", {"body": "n"}, "shipments:update"),
     ("put", f"/shipments/{X}/costs", {"costs": []}, "shipments:update"),
+    ("post", "/demo/simulate", {"steps": 1}, "demo:execute"),
+    ("post", "/demo/reset", None, "demo:execute"),
 ]
 
 
@@ -65,11 +67,9 @@ def test_endpoints_enforce_role_permissions(client, template):
     login(client, "u@example.com")
     for method, path, body, permission in ENDPOINTS:
         kwargs = {"json": body} if body is not None else {}
-        status = client.request(method, API + path, **kwargs).status_code
-        if permission in ROLE_TEMPLATES[template]:
-            assert status != 403, (template, method, path, status)
-        else:
-            assert status == 403, (template, method, path, status)
+        response = client.request(method, API + path, **kwargs)
+        refused = response.status_code == 403 and code(response) == "forbidden"
+        assert refused is (permission not in ROLE_TEMPLATES[template]), (template, method, path)
 
 
 def test_anonymous_gets_401_everywhere(client):

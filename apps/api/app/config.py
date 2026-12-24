@@ -12,6 +12,7 @@ class Settings(BaseSettings):
     env: str = "local"
     cookie_secure: bool = True
     demo_password: str = "DemoPass!2026"
+    demo_shipments: int = 500  # split 70/30 between the two demo organizations
 
     @property
     def secure_cookies(self) -> bool:
