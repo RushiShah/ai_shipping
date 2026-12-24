@@ -1,7 +1,7 @@
 """Seeded carriers and shipments. Histories are built through normal event ingestion."""
 
 import random
-from datetime import UTC, datetime, timedelta
+from datetime import UTC, date, datetime, timedelta
 from decimal import Decimal
 from uuid import UUID
 
@@ -9,8 +9,22 @@ from sqlalchemy import delete, select
 from sqlalchemy.orm import Session
 
 from app.carriers.models import Carrier, CarrierService
-from app.demo.data import CARRIERS, CITIES, COMPANIES, GOODS
+from app.demo.data import (
+    BUSY_ROUTES,
+    CARRIER_LATENESS,
+    CARRIERS,
+    CITIES,
+    COMPANIES,
+    GOODS,
+    MODE_RATE,
+    MODE_ROUTE,
+    ROUTE_FACTOR,
+    SERVICE_FACTOR,
+)
 from app.identity.models import Project
+from app.pricing import rules
+from app.pricing import service as pricing
+from app.pricing.models import RateCard
 from app.risk import service as risk
 from app.shipments import status
 from app.shipments.models import (
@@ -91,15 +105,15 @@ def seed(db: Session, org_id: UUID, count: int, prefix: str) -> None:
         )
     )
     carriers = _carriers(db, org_id)
+    cards = _rate_cards(db, org_id, carriers)
     scenarios = list(PATHS)  # one of each first, so every state is represented
     for number in range(1, count + 1):
         if number <= len(scenarios):
             scenario = scenarios[number - 1]
         else:
             scenario = rng.choices(list(_WEIGHTS), weights=list(_WEIGHTS.values()))[0]
-        _shipment(
-            db, org_id, rng, f"{prefix}-{number:05d}", scenario, rng.choice(projects), carriers
-        )
+        reference, project = f"{prefix}-{number:05d}", rng.choice(projects)
+        _shipment(db, org_id, rng, reference, scenario, project, carriers, cards)
     risk.check_organization(db, org_id, datetime.now(UTC), "event", commit=False)
 
 
@@ -133,11 +147,67 @@ def _carriers(db: Session, org_id: UUID) -> list[tuple[Carrier, list[CarrierServ
     return result
 
 
-def _shipment(db, org_id, rng, reference, scenario, project_id, carriers) -> None:
+def _money(value: Decimal) -> Decimal:
+    return value.quantize(Decimal("0.01"))
+
+
+def _rate_cards(db: Session, org_id: UUID, carriers) -> dict[tuple, RateCard]:
+    """Invented rates for every service on each busy route, valid around today."""
+    on = date.today()
+    cards = {}
+    for _, services in carriers:
+        for service in services:
+            for route in BUSY_ROUTES:
+                rate = (
+                    Decimal(MODE_RATE[service.mode])
+                    * Decimal(SERVICE_FACTOR[service.name])
+                    * Decimal(ROUTE_FACTOR[route])
+                )
+                cards[service.id, route] = RateCard(
+                    organization_id=org_id,
+                    carrier_service_id=service.id,
+                    origin_country=route[0],
+                    destination_country=route[1],
+                    currency="USD",
+                    valid_from=on - timedelta(days=365),
+                    valid_to=on + timedelta(days=365),
+                    minimum_charge=_money(rate * 20),
+                    divisor=rules.DEFAULT_DIVISOR[service.mode],
+                    bands=[
+                        {"up_to_kg": "100", "per_kg": str(_money(rate))},
+                        {"up_to_kg": "1000", "per_kg": str(_money(rate * Decimal("0.85")))},
+                        {"up_to_kg": None, "per_kg": str(_money(rate * Decimal("0.70")))},
+                    ],
+                    surcharges=[
+                        {"name": "Fuel", "kind": "percent", "value": "12", "always": True},
+                        {"name": "Documentation", "kind": "fixed", "value": "25", "always": True},
+                        {"name": "Remote area", "kind": "fixed", "value": "40", "always": False},
+                    ],
+                    data_origin="seed",
+                )
+    db.add_all(cards.values())
+    db.flush()
+    return cards
+
+
+def _places(rng, mode: str) -> tuple[tuple[str, str], tuple[str, str]]:
+    """Mostly the mode's usual route, sometimes another busy one, otherwise anywhere."""
+    draw = rng.random()
+    if draw >= 0.8:
+        origin, destination = rng.sample(list(CITIES), 2)
+        return origin, destination
+    route = MODE_ROUTE[mode] if draw < 0.7 else rng.choice(BUSY_ROUTES)
+    origin, destination = (rng.choice([c for c in CITIES if c[1] == end]) for end in route)
+    return origin, destination
+
+
+def _shipment(db, org_id, rng, reference, scenario, project_id, carriers, cards) -> None:
     now = datetime.now(UTC)
     carrier, services = rng.choice(carriers)
     service = rng.choice(services)
-    origin, destination = rng.sample(list(CITIES), 2)
+    if scenario == "delivered" and rng.random() < CARRIER_LATENESS.get(carrier.code, 0):
+        scenario = "delivered_late"
+    origin, destination = _places(rng, service.mode)
     transit = service.transit_days
 
     if scenario in _FINISHED:
@@ -185,7 +255,8 @@ def _shipment(db, org_id, rng, reference, scenario, project_id, carriers) -> Non
     )
     db.add(shipment)
     db.flush()
-    _children(db, org_id, rng, shipment, scenario)
+    card = cards.get((service.id, (origin[1], destination[1])))
+    _children(db, org_id, rng, shipment, scenario, card)
 
     path = PATHS[scenario]
     end = now - timedelta(minutes=rng.randint(10, 600))
@@ -197,8 +268,8 @@ def _shipment(db, org_id, rng, reference, scenario, project_id, carriers) -> Non
         end = min(due, end)
     if scenario in _SILENT_FOR:
         end = now - timedelta(days=_SILENT_FOR[scenario])
-    step = max(end - created, timedelta(hours=1)) / (len(path) + 1)
-    for index, target in enumerate(path, start=1):
+    times = _times(path, created, end, delivered=scenario in ("delivered", "delivered_late"))
+    for target, at in zip(path, times, strict=True):
         city, country = (
             destination
             if target in ("out_for_delivery", "delivered", "delivery_attempted")
@@ -209,7 +280,7 @@ def _shipment(db, org_id, rng, reference, scenario, project_id, carriers) -> Non
             shipment,
             EventIn(
                 code=status.event_code(target),
-                event_time=created + step * index,
+                event_time=at,
                 source="seed",
                 city=city,
                 country=country,
@@ -220,10 +291,38 @@ def _shipment(db, org_id, rng, reference, scenario, project_id, carriers) -> Non
         )
 
 
-def _children(db, org_id, rng, shipment: Shipment, scenario: str) -> None:
+def _times(path: list[str], created, end, *, delivered: bool) -> list:
+    """When each step happened: collected a day after booking, delivered at the end."""
+    if not path:
+        return []
+    step = max(end - created, timedelta(hours=1)) / (len(path) + 1)
+    times = [created + step * index for index in range(1, len(path) + 1)]
+    if delivered:
+        times[-1] = max(end, times[-1])
+    if "picked_up" in path:
+        collected = path.index("picked_up") + 1
+        pickup = created + timedelta(days=1)
+        rest = len(path) - collected
+        if rest and pickup < times[-1]:
+            last = times[-1]
+            times[:collected] = [
+                created + (pickup - created) * i / collected for i in range(1, collected + 1)
+            ]
+            times[collected:] = [pickup + (last - pickup) * i / rest for i in range(1, rest + 1)]
+    return times
+
+
+def _children(db, org_id, rng, shipment: Shipment, scenario: str, card: RateCard | None) -> None:
     ids = {"organization_id": org_id, "shipment_id": shipment.id}
     shipper, consignee = rng.sample(COMPANIES, 2)
     amount = Decimal(rng.randint(80, 4_000))
+    count, weight = rng.randint(1, 12), Decimal(rng.randint(5, 250))
+    length, width, height = (Decimal(rng.randint(30, 90)) for _ in range(3))
+    if card:
+        packages = [rules.Package(count, weight, "kg", length, width, height, "cm")]
+        row = pricing.price_row(shipment, card, packages, reason="auto", actor_id=None)
+        db.add(row)
+        amount = row.total
     db.add_all(
         [
             ShipmentParty(**ids, role="shipper", name=shipper),
@@ -231,9 +330,13 @@ def _children(db, org_id, rng, shipment: Shipment, scenario: str) -> None:
             ShipmentItem(**ids, description=rng.choice(GOODS), quantity=rng.randint(1, 500)),
             ShipmentPackage(
                 **ids,
-                count=rng.randint(1, 24),
-                weight=Decimal(rng.randint(1, 900)),
+                count=count,
+                weight=weight,
                 weight_unit="kg",
+                length=length,
+                width=width,
+                height=height,
+                dimension_unit="cm",
             ),
             ShipmentEstimate(
                 **ids,
@@ -253,8 +356,4 @@ def _children(db, org_id, rng, shipment: Shipment, scenario: str) -> None:
     )
     if scenario in ("delivered", "delivered_late"):
         actual = amount * Decimal(rng.randint(95, 125)) / 100
-        db.add(
-            ShipmentCost(
-                **ids, kind="actual", amount=actual.quantize(Decimal("0.01")), currency="USD"
-            )
-        )
+        db.add(ShipmentCost(**ids, kind="actual", amount=_money(actual), currency="USD"))

@@ -82,3 +82,24 @@ GOODS = [
     "Kitchenware",
     "Auto parts",
 ]
+
+# Routes (country pairs) with invented demo rates. Most seeded shipments travel on them,
+# and each mode mostly on one, so that there is enough history to compare services.
+BUSY_ROUTES = [("IN", "AE"), ("DE", "GB"), ("IN", "SG"), ("IN", "US")]
+MODE_ROUTE = dict(zip(("parcel", "road", "air", "ocean"), BUSY_ROUTES, strict=True))
+# Invented USD per kg by mode, then how each service and route moves it.
+MODE_RATE = {"parcel": "6.00", "road": "0.80", "air": "4.20", "ocean": "0.35"}
+SERVICE_FACTOR = {
+    "Priority Parcel": "1.30",
+    "Economy Parcel": "0.90",
+    "Ground Parcel": "0.85",
+    "Full Truck": "0.95",
+    "Road Feeder": "1.20",
+    "Air Priority": "1.25",
+    "Air Cargo": "1.00",
+    "Container Standard": "1.00",
+    "Container Fast": "1.25",
+}
+ROUTE_FACTOR = dict(zip(BUSY_ROUTES, ("1.00", "0.90", "1.15", "1.60"), strict=True))
+# Extra share of deliveries that arrive late, so that carriers differ.
+CARRIER_LATENESS = {"NSR": 0.25, "BWL": 0.10}

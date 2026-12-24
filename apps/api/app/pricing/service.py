@@ -82,7 +82,7 @@ def cards_out(db: Session, cards: list[RateCard]) -> list[RateCardOut]:
                 "service_name": services[card.carrier_service_id].name,
                 "used": card.id in priced,
                 "last_priced_on": priced.get(card.id),
-                "is_demo": card.data_origin == "demo",
+                "is_demo": card.data_origin == "seed",
             }
         )
         for card in cards
@@ -295,6 +295,30 @@ def reprice(db: Session, shipment: Shipment, *, reason: str, actor_id: UUID | No
     db.execute(
         select(RateCard.id).where(RateCard.id == card.id).with_for_update(read=True, key_share=True)
     )
+    row = price_row(shipment, card, packages, reason=reason, actor_id=actor_id)
+    latest = _latest(db, shipment.id)
+    if (
+        latest
+        and (latest.rate_card_id, latest.basis, latest.lines, latest.total, latest.currency)
+        == (row.rate_card_id, row.basis, row.lines, row.total, row.currency)
+        # Without a pickup date the day moves on by itself; that is not a new price.
+        and (shipment.planned_pickup is None or latest.priced_on == row.priced_on)
+    ):
+        return None
+    db.add(row)
+    db.flush()
+    return None
+
+
+def price_row(
+    shipment: Shipment,
+    card: RateCard,
+    packages: list[rules.Package],
+    *,
+    reason: str,
+    actor_id: UUID | None,
+) -> ShipmentPrice:
+    """The record of one price: what it was worked out from and what it came to."""
     price = rules.price(to_card(card), packages)
     assert price is not None  # there are packages
     basis = {
@@ -308,33 +332,18 @@ def reprice(db: Session, shipment: Shipment, *, reason: str, actor_id: UUID | No
         "minimum_applied": price.minimum_applied,
         "missing_dimensions": price.missing_dimensions,
     }
-    lines = [{"code": x.code, "label": x.label, "amount": str(x.amount)} for x in price.lines]
-    on = shipment.planned_pickup or today()
-    latest = _latest(db, shipment.id)
-    if (
-        latest
-        and (latest.rate_card_id, latest.basis, latest.lines, latest.total, latest.currency)
-        == (card.id, basis, lines, price.total, price.currency)
-        # Without a pickup date the day moves on by itself; that is not a new price.
-        and (shipment.planned_pickup is None or latest.priced_on == on)
-    ):
-        return None
-    db.add(
-        ShipmentPrice(
-            organization_id=shipment.organization_id,
-            shipment_id=shipment.id,
-            rate_card_id=card.id,
-            priced_on=on,
-            basis=basis,
-            lines=lines,
-            total=price.total,
-            currency=price.currency,
-            reason=reason,
-            created_by=actor_id,
-        )
+    return ShipmentPrice(
+        organization_id=shipment.organization_id,
+        shipment_id=shipment.id,
+        rate_card_id=card.id,
+        priced_on=shipment.planned_pickup or today(),
+        basis=basis,
+        lines=[{"code": x.code, "label": x.label, "amount": str(x.amount)} for x in price.lines],
+        total=price.total,
+        currency=price.currency,
+        reason=reason,
+        created_by=actor_id,
     )
-    db.flush()
-    return None
 
 
 def history(db: Session, shipment_id: UUID) -> list[PriceOut]:
@@ -352,7 +361,7 @@ def history(db: Session, shipment_id: UUID) -> list[PriceOut]:
                 **{
                     name: getattr(row, name) for name in PriceOut.model_fields if hasattr(row, name)
                 },
-                "is_demo": origin == "demo",
+                "is_demo": origin == "seed",
             }
         )
         for row, origin in rows
