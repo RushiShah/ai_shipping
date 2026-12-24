@@ -50,7 +50,12 @@ function DocumentSet() {
           Not in this set: {data.missing_types.map((t) => label(t).toLowerCase()).join(", ")}.
         </p>
       )}
-      {can("documents:create") && <UploadForm setId={id} onDone={set.reload} />}
+      {can("documents:create") && <UploadForm setId={id} onDone={set.reload} onPartial={set.reload} />}
+      {data.notes.map((note) => (
+        <p key={note} className="text-sm">
+          {note}
+        </p>
+      ))}
       {data.differences.length > 0 && <Differences differences={data.differences} />}
       <SetShipment set={data} onChange={set.reload} />
     </div>

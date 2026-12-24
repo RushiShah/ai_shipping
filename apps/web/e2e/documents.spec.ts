@@ -183,3 +183,41 @@ test("attach a set to an existing shipment and remove the link", async ({ page }
   await page.getByRole("button", { name: "Remove link" }).click();
   await expect(picker).toBeVisible();
 });
+
+test("a refused file is named, the others still upload, and none twice", async ({ page }) => {
+  const stamp = Date.now();
+  const pdf = (name: string, body = "%PDF-1.7\n") => ({
+    name: `${name}-${stamp}.pdf`,
+    mimeType: "application/pdf",
+    buffer: Buffer.from(body),
+  });
+  await signIn(page, "operator@northwind.example");
+  await page.goto("/documents");
+  await page.getByLabel("Files").setInputFiles([pdf("one"), pdf("bad", "not a pdf"), pdf("three")]);
+  await page.getByRole("button", { name: "Upload" }).click();
+  await expect(page.getByRole("main").getByRole("alert")).toContainText(`bad-${stamp}.pdf`);
+  await page.getByRole("button", { name: "Upload" }).click();
+  await expect(page.getByRole("main").getByRole("alert")).toContainText("Choose at least one file");
+  await page.getByRole("link", { name: "Open the set" }).click();
+  await expect(page.getByRole("link", { name: `one-${stamp}.pdf` })).toHaveCount(1);
+  await expect(page.getByRole("link", { name: `three-${stamp}.pdf` })).toHaveCount(1);
+});
+
+test("changing the type warns first, and changing back restores the values", async ({ page }) => {
+  await signIn(page, "operator@northwind.example");
+  await uploadSet(page, "matching-invoice.pdf");
+  await open(page, "matching-invoice.pdf");
+  const type = page.getByRole("combobox", { name: "Document type" });
+  const asked: string[] = [];
+  page.on("dialog", (dialog) => {
+    asked.push(dialog.message());
+    void dialog.accept();
+  });
+  await type.selectOption("packing_list");
+  await page.getByRole("button", { name: "Change type" }).click();
+  await expect(page.getByRole("textbox", { name: "Consignee name" })).toBeVisible();
+  await type.selectOption("commercial_invoice");
+  await page.getByRole("button", { name: "Change type" }).click();
+  await expect(page.getByRole("textbox", { name: "Invoice number" })).toHaveValue("INV-2026-001");
+  expect(asked[0]).toContain("set aside");
+});

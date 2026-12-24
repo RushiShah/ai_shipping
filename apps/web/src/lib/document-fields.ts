@@ -95,7 +95,14 @@ export function pathLabel(
   data: Record<string, unknown> | null,
   path: string,
 ): string {
-  const def = DOCUMENT_FIELDS[docType];
+  if (path === "doc_type") return "Document type";
+  // The history can name fields the document had under its other type.
+  const types = [docType, ...Object.keys(DOCUMENT_FIELDS).filter((t) => t !== docType)];
+  const owner = types.find((t) => {
+    const [first] = path.split(".");
+    return [...DOCUMENT_FIELDS[t].fields, ...DOCUMENT_FIELDS[t].rows].some((f) => f.name === first);
+  });
+  const def = DOCUMENT_FIELDS[owner ?? docType];
   const [name, rowId, field] = path.split(".");
   const rows = def?.rows.find((r) => r.name === name);
   if (!rows) return def?.fields.find((f) => f.name === name)?.label ?? name;

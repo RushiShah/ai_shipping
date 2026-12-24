@@ -92,14 +92,18 @@ def linked_shipment(context: Context, document_set: DocumentSet) -> Shipment | N
     )
 
 
-def _reading(context: Context, document: Document) -> tuple[dict, dict, dict]:
-    """The latest extraction as it was first shown: its data, confidence and pages."""
-    extraction = context.db.scalar(
+def _latest_extraction(context: Context, document: Document) -> DocumentExtraction | None:
+    return context.db.scalar(
         select(DocumentExtraction)
         .where(DocumentExtraction.document_id == document.id)
         .order_by(DocumentExtraction.created_at.desc())
         .limit(1)
     )
+
+
+def _reading(context: Context, document: Document) -> tuple[dict, dict, dict]:
+    """The latest extraction as it was first shown: its data, confidence and pages."""
+    extraction = _latest_extraction(context, document)
     if extraction is None or document.doc_type is None:
         return {}, {}, {}
     original = fields.clean(document.doc_type, extraction.data)
@@ -234,16 +238,7 @@ def edit(context: Context, document_id: UUID, body: EditIn) -> DocumentDetail:
     if not changed and checked == document.checked:
         return detail(context, document_id)
     for path, old, new in changed:
-        context.db.add(
-            DocumentChange(
-                organization_id=context.org_id,
-                document_id=document.id,
-                path=path[:100],
-                old=old,
-                new=new,
-                changed_by=context.user.id,
-            )
-        )
+        _record(context, document, path, old, new)
     document.data, document.checked = data, checked
     _unconfirm(document)
     audit.log(context, "correct", "document", document.id, after={"changed": len(changed)})
@@ -264,13 +259,82 @@ def confirm(context: Context, document_id: UUID, version: int) -> DocumentDetail
     return _finish(context, document)
 
 
+def _under_type(context: Context, document: Document, doc_type: str) -> dict:
+    """The data for a new type: what it held as that type before, or what was read as that type,
+    then whatever the current data says about the same fields."""
+    base = document.shelved.get(doc_type)
+    if base is None:
+        extraction = _latest_extraction(context, document)
+        read_as_this = extraction is not None and extraction.doc_type == doc_type
+        base = fields.clean(doc_type, extraction.data) if extraction and read_as_this else {}
+    current = fields.clean(doc_type, document.data) if document.data else None
+    if current is None:
+        return fields.clean(doc_type, base)
+    merged = {**base}
+    for name, value in current.items():
+        if name not in fields.ROWS[doc_type]:
+            if value is not None:
+                merged[name] = value
+        elif value or name in (document.data or {}):
+            # Rows follow the current list; each keeps the cells only the other type has.
+            earlier = {row["id"]: row for row in base.get(name, [])}
+            merged[name] = [
+                {**earlier.get(row["id"], {}), **{k: v for k, v in row.items() if v is not None}}
+                for row in value
+            ]
+    return fields.clean(doc_type, merged)
+
+
+def _set_aside(old_type: str, old: dict, new: dict) -> list[tuple[str, str | None, str | None]]:
+    """Values that the new type has no place for."""
+    lost: list[tuple[str, str | None, str | None]] = []
+    for name, value in old.items():
+        if name not in fields.ROWS[old_type]:
+            if value is not None and name not in new:
+                lost.append((name, str(value), None))
+            continue
+        kept = {row["id"]: row for row in new.get(name, [])}
+        for row in value:
+            if name not in new:
+                lost.append((f"{name}.{row['id']}", "set aside", None))
+                continue
+            lost += [
+                (f"{name}.{row['id']}.{key}", str(cell), None)
+                for key, cell in row.items()
+                if cell is not None and key not in kept.get(row["id"], {})
+            ]
+    return lost
+
+
+def _record(
+    context: Context, document: Document, path: str, old: str | None, new: str | None
+) -> None:
+    context.db.add(
+        DocumentChange(
+            organization_id=context.org_id,
+            document_id=document.id,
+            path=path[:100],
+            old=old,
+            new=new,
+            changed_by=context.user.id,
+        )
+    )
+
+
 def change_type(context: Context, document_id: UUID, body: TypeIn) -> DocumentDetail:
     """Also how a failed document is entered by hand."""
     document = _lock(context, document_id, body.version)
     _require_status(document, "needs_review", "confirmed", "failed")
     before = document.doc_type
-    document.doc_type = body.doc_type
-    document.data = fields.clean(body.doc_type, document.data or {})
+    old = document.data
+    new = _under_type(context, document, body.doc_type)
+    changed: list[tuple[str, str | None, str | None]] = [("doc_type", before, body.doc_type)]
+    if before is not None and old is not None:
+        document.shelved = {**document.shelved, before: old}
+        changed += _set_aside(before, old, new)
+    for path, was, now in changed if before != body.doc_type else []:
+        _record(context, document, path, was, now)
+    document.doc_type, document.data = body.doc_type, new
     document.checked, document.error = [], None
     _unconfirm(document)
     audit.log(

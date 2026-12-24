@@ -172,3 +172,15 @@ def test_the_worker_works_in_a_process_of_its_own(ctx):
     )
     assert done.returncode == 0, done.stderr[-2000:]
     assert state(ctx).status == "needs_review"
+
+
+def test_a_failure_is_logged_without_document_contents(ctx, caplog):
+    document = sample(ctx, "matching-invoice.pdf")
+
+    def fail(content, attempt):
+        secret = " ".join(["Western", "Pumps"])  # not spelled out in this source line
+        raise RuntimeError(f"insert failed for seller {secret}")
+
+    process_one(later(), fail)
+    assert document["id"] in caplog.text and "RuntimeError" in caplog.text
+    assert "Western Pumps" not in caplog.text

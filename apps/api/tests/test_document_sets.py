@@ -5,8 +5,8 @@ from sqlalchemy import select
 from app.audit.models import AuditLog
 from app.db import SessionLocal, set_context
 from tests import factories
-from tests.document_helpers import confirmed, read_sample, sign_in_as
-from tests.helpers import API, code
+from tests.document_helpers import confirmed, edited, read_sample, sign_in_as
+from tests.helpers import API, code, login
 
 
 def pair(ctx, prefix="matching", confirm=True):
@@ -28,11 +28,20 @@ def draft(ctx, set_id):
     return response.json()
 
 
-def create(ctx, set_id, acknowledged=False, reference="DOC-1", **extra):
+def versions(ctx, set_id) -> dict:
+    response = ctx.client.get(f"{API}/document-sets/{set_id}/shipment-draft")
+    return response.json()["versions"] if response.status_code == 200 else {}
+
+
+def create(ctx, set_id, acknowledged=False, reference="DOC-1", seen=None, **extra):
     body = ctx.body(reference=reference, **extra)
     return ctx.client.post(
         f"{API}/document-sets/{set_id}/shipment",
-        json={"shipment": body, "acknowledged_differences": acknowledged},
+        json={
+            "shipment": body,
+            "acknowledged_differences": acknowledged,
+            "versions": versions(ctx, set_id) if seen is None else seen,
+        },
     )
 
 
@@ -75,7 +84,8 @@ def test_the_set_shows_its_documents_and_no_differences(ctx):
 def test_creating_links_the_set_and_marks_the_shipment_source(ctx):
     set_id, invoice, packing = pair(ctx)
     values = draft(ctx, set_id)
-    values.pop("project_id")
+    for extra in ("project_id", "differences", "versions"):
+        values.pop(extra)
     response = create(ctx, set_id, **{k: v for k, v in values.items() if v is not None})
     assert response.status_code == 201, response.text
     shipment = response.json()
@@ -199,3 +209,36 @@ def test_shipment_actions_need_permission_and_stay_in_scope(ctx, client):
     assert client.get(f"{API}/document-sets/{set_id}/shipment-draft").status_code == 404
     assert create(ctx, set_id).status_code == 404
     assert client.get(f"{API}/shipments/{shipment['id']}/documents").status_code == 404
+
+
+def test_a_document_changed_since_the_form_was_opened_stops_creation(ctx):
+    set_id, invoice, _ = pair(ctx, "differences")
+    seen = versions(ctx, set_id)
+    opened = draft(ctx, set_id)
+    assert opened["differences"] and set(opened["versions"]) >= {invoice["id"]}
+    current = ctx.client.get(f"{API}/documents/{invoice['id']}").json()
+    changed = edited(ctx.client, current, buyer_name="Someone Unseen").json()
+    confirmed(ctx.client, changed)
+    response = create(ctx, set_id, acknowledged=True, seen=seen)
+    assert (response.status_code, code(response)) == (409, "version_conflict")
+    assert ctx.client.get(f"{API}/shipments").json()["total"] == 0
+
+
+def test_shipment_details_are_hidden_without_shipment_access(ctx, client):
+    set_id, _, _ = pair(ctx, confirm=False)
+    shipment = ctx.create(parties=[{"role": "consignee", "name": "Hidden Buyer"}])
+    link(ctx, set_id, shipment)
+    factories.make_custom_role_user(ctx.org, "papers@example.com", {"documents:view"})
+    client.cookies.clear()
+    login(client, "papers@example.com")
+    body = get_set(ctx, set_id)
+    assert body["shipment"] is None and body["link_kind"] is None
+    assert "Hidden Buyer" not in str(body) and shipment["id"] not in str(body)
+
+
+def test_skipped_comparisons_are_said_so(ctx):
+    set_id, _, _ = pair(ctx, confirm=False)
+    assert get_set(ctx, set_id)["notes"] == []
+    read_sample(ctx, "differences-invoice.pdf", set_id=set_id)
+    [note] = get_set(ctx, set_id)["notes"]
+    assert "more than one invoice" in note

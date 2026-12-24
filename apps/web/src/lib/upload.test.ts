@@ -8,7 +8,9 @@ vi.mock("./api", () => ({ api: vi.fn() }));
 const file = (name: string, size = 10) => new File([new Uint8Array(size)], name);
 const MB = 1024 * 1024;
 
-beforeEach(() => vi.mocked(api).mockReset());
+beforeEach(() => {
+  vi.mocked(api).mockReset(); // braces: a returned function would run as cleanup
+});
 
 describe("check", () => {
   it("accepts up to five supported files", () => {
@@ -38,6 +40,7 @@ describe("send", () => {
     await expect(send([file("a.pdf"), file("b.pdf")], { project_id: "p" })).resolves.toEqual({
       setId: "set-1",
       duplicates: [],
+      failed: [],
     });
     expect(api).toHaveBeenCalledTimes(2);
     expect(sent(0).project_id).toBe("p");
@@ -45,13 +48,28 @@ describe("send", () => {
     expect(sent(1).project_id).toBeUndefined();
   });
 
-  it("names the file that failed and keeps the set already started", async () => {
+  it("carries on past a failed file and names each one that was refused", async () => {
     vi.mocked(api)
       .mockResolvedValueOnce(reply("set-1"))
-      .mockRejectedValueOnce(new Error("This file failed the malware check"));
-    await expect(send([file("a.pdf"), file("b.pdf")], { project_id: "p" })).rejects.toMatchObject({
-      message: "b.pdf: This file failed the malware check",
+      .mockRejectedValueOnce(new Error("This file failed the malware check"))
+      .mockResolvedValueOnce(reply("set-1"));
+    await expect(
+      send([file("a.pdf"), file("b.pdf"), file("c.pdf")], { project_id: "p" }),
+    ).resolves.toEqual({
       setId: "set-1",
+      duplicates: [],
+      failed: ["b.pdf: This file failed the malware check"],
+    });
+    expect(api).toHaveBeenCalledTimes(3);
+    expect(sent(2).set_id).toBe("set-1");
+  });
+
+  it("has no set when every file is refused", async () => {
+    vi.mocked(api).mockRejectedValue(new Error("No"));
+    await expect(send([file("a.pdf")], { project_id: "p" })).resolves.toEqual({
+      setId: null,
+      duplicates: [],
+      failed: ["a.pdf: No"],
     });
   });
 });

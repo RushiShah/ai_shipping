@@ -111,7 +111,8 @@ def _require_creatable(
 
 def out(context: Context, document_set: DocumentSet) -> SetOut:
     documents = _documents(context, document_set.id)
-    shipment = _visible_shipment(context, document_set)
+    may_see = "shipments:view" in context.permissions
+    shipment = _visible_shipment(context, document_set) if may_see else None
     problem = _blocked(context, document_set, documents)
     present = {d.doc_type for d in documents}
     return SetOut(
@@ -125,6 +126,11 @@ def out(context: Context, document_set: DocumentSet) -> SetOut:
         ],
         missing_types=[t for t in TYPES if t not in present],
         blocked=problem[1] if problem else None,
+        notes=[
+            f"Not compared: more than one {name} in this set."
+            for doc_type, name in NAMES.items()
+            if sum(d.doc_type == doc_type for d in documents) > 1
+        ],
     )
 
 
@@ -201,6 +207,8 @@ def draft(context: Context, set_id: UUID) -> ShipmentDraft:
         addresses=addresses,
         items=items,
         packages=packages,
+        differences=[DifferenceOut(**asdict(d)) for d in _differences(context, documents, None)],
+        versions={d.id: d.version for d in documents},
     )
 
 
@@ -211,6 +219,13 @@ def create_shipment(context: Context, set_id: UUID, body: ShipmentFromSetIn) -> 
     _require_creatable(context, document_set, documents)
     if body.shipment.project_id != document_set.project_id:
         raise AppError(409, "project_mismatch", "The shipment must be in the documents' project")
+    if body.versions != {d.id: d.version for d in documents}:
+        # Otherwise "I have seen these differences" could refer to differences nobody saw.
+        raise AppError(
+            409,
+            "version_conflict",
+            "The documents changed since you opened this form. Reload and try again",
+        )
     found = _differences(context, documents, None)
     if found and not body.acknowledged_differences:
         raise AppError(

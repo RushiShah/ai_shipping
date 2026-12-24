@@ -42,6 +42,8 @@ class Document(TenantRow, Base):
     error: Mapped[str | None]
     data: Mapped[dict | None] = mapped_column(JSONB)
     checked: Mapped[list] = mapped_column(JSONB, default=list)
+    # The data as it was under each other type this document has had.
+    shelved: Mapped[dict] = mapped_column(JSONB, default=dict)
     version: Mapped[int] = mapped_column(default=1)
     uploaded_by: Mapped[UUID | None]
     uploaded_at: Mapped[datetime] = mapped_column(TZ, server_default=func.now())

@@ -30,6 +30,9 @@ export function ShipmentDocuments({ id }: { id: string }) {
       <Link href={`/documents/sets/${set.id}`} className="self-start underline">
         Open set
       </Link>
+      {set.notes.map((note) => (
+        <p key={note}>{note}</p>
+      ))}
       {set.differences.length > 0 && <Differences differences={set.differences} />}
     </div>
   ));

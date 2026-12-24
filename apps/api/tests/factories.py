@@ -4,7 +4,15 @@ from sqlalchemy import select
 
 from app.db import SessionLocal, set_context
 from app.identity import service
-from app.identity.models import Membership, MembershipProject, Organization, Project, Role, User
+from app.identity.models import (
+    Membership,
+    MembershipProject,
+    Organization,
+    Project,
+    Role,
+    RolePermission,
+    User,
+)
 from app.identity.passwords import hash_password
 
 PASSWORD = "Passw0rd!2026"
@@ -61,3 +69,19 @@ def add_project(org, name: str) -> UUID:
         db.add(project)
         db.commit()
         return project.id
+
+
+def make_custom_role_user(org, email: str, permissions: set[str]) -> None:
+    make_user(org, "viewer", email=email)
+    with SessionLocal() as db:
+        set_context(db, org_id=org.id)
+        role = Role(organization_id=org.id, name=f"Custom {email}")
+        db.add(role)
+        db.flush()
+        db.add_all(
+            RolePermission(role_id=role.id, organization_id=org.id, permission=p)
+            for p in permissions
+        )
+        membership = db.scalar(select(Membership).join(User).where(User.email == email))
+        membership.role_id = role.id
+        db.commit()

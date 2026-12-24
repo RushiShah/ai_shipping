@@ -6,6 +6,7 @@ it takes on the organization of one job. Rows are always locked document first, 
 
 import logging
 import time
+import traceback
 from collections.abc import Callable
 from datetime import UTC, datetime, timedelta
 from uuid import UUID
@@ -25,7 +26,8 @@ MAX_ATTEMPTS = 3
 STALE = timedelta(minutes=5)
 GAVE_UP = f"Reading failed after {MAX_ATTEMPTS} attempts. You can retry or enter it by hand"
 
-engine = create_engine(settings.worker_database_url, pool_pre_ping=True)
+# Database errors must not carry the values being saved into the logs.
+engine = create_engine(settings.worker_database_url, pool_pre_ping=True, hide_parameters=True)
 WorkerSession = sessionmaker(engine, expire_on_commit=False)
 log = logging.getLogger("app.worker")
 
@@ -108,6 +110,7 @@ def _save(claimed: DocumentJob, result: Extraction) -> None:
         )
         document.status, document.doc_type = "needs_review", result.doc_type
         document.data, document.checked, document.error = data, [], None
+        document.shelved = {}
         document.version += 1
         db.delete(job)
         db.commit()
@@ -130,6 +133,12 @@ def _report_failure(claimed: DocumentJob, now: datetime, reason: str | None) -> 
         db.commit()
 
 
+def _log_failure(what: str, error: Exception) -> None:
+    """Where it failed, never the message: database and parser errors quote document contents."""
+    where = "".join(traceback.format_tb(error.__traceback__))
+    log.error("%s: %s\n%s", what, type(error).__name__, where)
+
+
 def process_one(now: datetime | None = None, extractor: Extractor | None = None) -> bool:
     """Handle one due job. False when there was nothing to do."""
     now = now or datetime.now(UTC)
@@ -147,9 +156,8 @@ def process_one(now: datetime | None = None, extractor: Extractor | None = None)
         _report_failure(claimed, now, str(error))
     except FileNotFoundError:
         _report_failure(claimed, now, "The stored file could not be found")
-    except Exception:
-        # The id only: never the contents of a document.
-        log.exception("reading document %s failed", reference)
+    except Exception as error:
+        _log_failure(f"reading document {reference} failed", error)
         _report_failure(claimed, now, None)
     return True
 
@@ -165,8 +173,8 @@ def main() -> None:
         try:
             if not process_one():
                 time.sleep(1)
-        except Exception:
-            log.exception("worker error")
+        except Exception as error:
+            _log_failure("worker error", error)
             time.sleep(5)
 
 

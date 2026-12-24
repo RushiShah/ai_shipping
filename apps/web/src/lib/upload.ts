@@ -15,19 +15,14 @@ export function check(files: File[]): string | null {
   return null;
 }
 
-export class UploadError extends Error {
-  constructor(
-    message: string,
-    public setId: string | null,
-  ) {
-    super(message);
-  }
-}
-
-/** One request per file: the proxy silently cuts off larger bodies. */
+/**
+ * One request per file: the proxy silently cuts off larger bodies. A refused file does not
+ * stop the others; each is reported.
+ */
 export async function send(files: File[], target: { project_id: string } | { set_id: string }) {
   let setId = "set_id" in target ? target.set_id : null;
   const duplicates: string[] = [];
+  const failed: string[] = [];
   for (const file of files) {
     const form = new FormData();
     form.set("file", file);
@@ -38,8 +33,8 @@ export async function send(files: File[], target: { project_id: string } | { set
       setId = result.set_id;
       if (result.duplicate) duplicates.push(file.name);
     } catch (failure) {
-      throw new UploadError(`${file.name}: ${(failure as Error).message}`, setId);
+      failed.push(`${file.name}: ${(failure as Error).message}`);
     }
   }
-  return { setId: setId as string, duplicates };
+  return { setId, duplicates, failed };
 }

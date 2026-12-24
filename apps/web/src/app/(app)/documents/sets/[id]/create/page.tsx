@@ -26,33 +26,24 @@ export default function CreateFromSetPage() {
 function Load() {
   const { id } = useParams<{ id: string }>();
   const draft = useLoad<Schemas["ShipmentDraft"]>(`/document-sets/${id}/shipment-draft`);
-  const set = useLoad<Schemas["SetOut"]>(`/document-sets/${id}`);
-  const error = draft.error ?? set.error;
 
-  if (error) {
+  if (draft.error) {
     return (
       <>
-        <ErrorState error={error} />
+        <ErrorState error={draft.error} />
         <Link href={`/documents/sets/${id}`} className="text-sm underline">
           Back to the set
         </Link>
       </>
     );
   }
-  if (!draft.data || !set.data) return <Loading />;
-  return <CreateForm setId={id} draft={draft.data} differences={set.data.differences} />;
+  if (!draft.data) return <Loading />;
+  return <CreateForm setId={id} draft={draft.data} />;
 }
 
-function CreateForm({
-  setId,
-  draft,
-  differences,
-}: {
-  setId: string;
-  draft: Schemas["ShipmentDraft"];
-  differences: Schemas["DifferenceOut"][];
-}) {
+function CreateForm({ setId, draft }: { setId: string; draft: Schemas["ShipmentDraft"] }) {
   const router = useRouter();
+  const { differences } = draft;
   const [items, setItems] = useState(() => draft.items.map(toRow));
   const [packages, setPackages] = useState(() => draft.packages.map(toRow));
   const [seen, setSeen] = useState(false);
@@ -76,6 +67,7 @@ function CreateForm({
             packages: packages.map(clean),
           },
           acknowledged_differences: seen,
+          versions: draft.versions,
         },
       });
       router.push(`/shipments/${shipment.id}`);

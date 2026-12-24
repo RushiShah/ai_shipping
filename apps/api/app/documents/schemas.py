@@ -90,6 +90,7 @@ class SetOut(Schema):
     differences: list[DifferenceOut]
     missing_types: list[DocType]
     blocked: str | None  # why a shipment cannot be created from this set
+    notes: list[str]  # comparisons that could not be made
 
 
 class ShipmentDraft(Schema):
@@ -106,11 +107,14 @@ class ShipmentDraft(Schema):
     addresses: list[AddressIn]
     items: list[ItemIn]
     packages: list[PackageIn]
+    differences: list[DifferenceOut]
+    versions: dict[UUID, int]  # the documents this was built from
 
 
 class ShipmentFromSetIn(Schema):
     shipment: ShipmentIn
     acknowledged_differences: bool = False
+    versions: dict[UUID, int] = Field(max_length=100)
 
 
 class LinkIn(Schema):

@@ -2,7 +2,8 @@ from sqlalchemy import select
 
 from app.audit.models import AuditLog
 from app.db import SessionLocal, set_context
-from app.documents.models import DocumentExtraction, DocumentSet
+from app.documents import fields
+from app.documents.models import Document, DocumentExtraction, DocumentSet
 from tests import factories
 from tests.document_helpers import (
     PDF,
@@ -193,3 +194,32 @@ def test_review_needs_permission_and_scope(ctx, client):
     elsewhere = factories.add_project(ctx.org, "Elsewhere")
     sign_in_as(client, ctx, "operator", project_ids=[elsewhere])
     assert act(client, document, "confirm").status_code == 404
+
+
+def test_changing_type_and_back_loses_nothing_and_leaves_a_record(ctx):
+    document = read_sample(ctx, "matching-invoice.pdf")
+    document = edited(ctx.client, document, buyer_name="Corrected Buyer").json()
+    as_list = act(ctx.client, document, "type", doc_type="packing_list").json()
+    changes = {(c["path"], c["old"], c["new"]) for c in as_list["changes"]}
+    assert ("doc_type", "commercial_invoice", "packing_list") in changes
+    assert ("invoice_number", "INV-2026-001", None) in changes
+    assert ("items.r1.unit_price", "1200.00", None) in changes
+    as_list = edited(
+        ctx.client, as_list, items=[{**as_list["data"]["items"][0], "quantity": 9}]
+    ).json()
+    back = act(ctx.client, as_list, "type", doc_type="commercial_invoice").json()
+    assert back["data"]["invoice_number"] == "INV-2026-001"
+    assert back["data"]["buyer_name"] == "Corrected Buyer"
+    [item] = back["data"]["items"]  # the row removed as a packing list stays removed
+    assert (item["quantity"], item["unit_price"]) == (9, "1200.00")
+
+
+def test_a_reading_comes_back_when_changing_to_its_type(ctx):
+    document = read_sample(ctx, "matching-invoice.pdf")
+    with SessionLocal() as db:
+        set_context(db, org_id=ctx.org.id)
+        stored = db.get_one(Document, document["id"])
+        stored.doc_type, stored.data = "packing_list", fields.clean("packing_list", {})
+        db.commit()
+    back = act(ctx.client, get(ctx, document), "type", doc_type="commercial_invoice").json()
+    assert back["data"]["invoice_number"] == "INV-2026-001"

@@ -1728,6 +1728,8 @@ export interface components {
             missing_types: ("commercial_invoice" | "packing_list")[];
             /** Blocked */
             blocked: string | null;
+            /** Notes */
+            notes: string[];
         };
         /** ShipmentDetail */
         ShipmentDetail: {
@@ -1848,6 +1850,12 @@ export interface components {
             items: components["schemas"]["ItemIn-Output"][];
             /** Packages */
             packages: components["schemas"]["PackageIn-Output"][];
+            /** Differences */
+            differences: components["schemas"]["DifferenceOut"][];
+            /** Versions */
+            versions: {
+                [key: string]: number;
+            };
         };
         /** ShipmentFromSetIn */
         ShipmentFromSetIn: {
@@ -1857,6 +1865,10 @@ export interface components {
              * @default false
              */
             acknowledged_differences: boolean;
+            /** Versions */
+            versions: {
+                [key: string]: number;
+            };
         };
         /** ShipmentIn */
         ShipmentIn: {

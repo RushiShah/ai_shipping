@@ -114,7 +114,14 @@ function Actions({ doc, reload }: { doc: Doc; reload: () => void }) {
             variant="outline"
             size="sm"
             disabled={busy || (!failed && type === doc.doc_type)}
-            onClick={() => void post("/type", { doc_type: type }, "Type set")}
+            onClick={() => {
+              const other = label(type).toLowerCase();
+              const warning =
+                `Change to ${other}? Fields it does not have will be set aside. ` +
+                "They come back if you change the type again.";
+              if (doc.data && !window.confirm(warning)) return;
+              void post("/type", { doc_type: type }, "Type set");
+            }}
           >
             {failed ? "Enter by hand" : "Change type"}
           </Button>
