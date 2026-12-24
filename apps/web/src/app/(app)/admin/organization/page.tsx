@@ -8,6 +8,7 @@ import { Input } from "@/components/ui/input";
 import { api } from "@/lib/api";
 import type { Schemas } from "@/lib/me";
 import { useSession } from "@/lib/session";
+import { label, MODES } from "@/lib/status";
 import { useLoad } from "@/lib/use-load";
 
 export default function OrganizationPage() {
@@ -30,7 +31,11 @@ function Settings() {
     void run(async () => {
       await api("/organization", {
         method: "PATCH",
-        body: { name: form.get("name"), duplicate_tracking: form.get("duplicate_tracking") },
+        body: {
+          name: form.get("name"),
+          duplicate_tracking: form.get("duplicate_tracking"),
+          stale_hours: Object.fromEntries(MODES.map((m) => [m, Number(form.get(`stale_${m}`))])),
+        },
       });
       await reload();
     });
@@ -57,6 +62,24 @@ function Settings() {
           <option value="block">Block</option>
         </select>
       </Field>
+      <fieldset className="flex flex-col gap-2">
+        <legend className="mb-1 text-sm font-medium">
+          Hours without a tracking update before it counts as quiet
+        </legend>
+        {MODES.map((mode) => (
+          <Field key={mode} label={`${label(mode)} (hours)`}>
+            <Input
+              name={`stale_${mode}`}
+              type="number"
+              min={1}
+              max={720}
+              defaultValue={organization.data?.stale_hours[mode]}
+              disabled={!editable}
+              required
+            />
+          </Field>
+        ))}
+      </fieldset>
       {status}
       {editable && (
         <Button type="submit" disabled={busy} className="self-start">

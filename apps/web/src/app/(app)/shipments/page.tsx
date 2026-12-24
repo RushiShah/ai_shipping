@@ -104,7 +104,7 @@ function Shipments() {
                   <TableCell>
                     <span className="flex flex-wrap gap-1">
                       <StatusBadge status={s.status} />
-                      <FlagBadges status={s.status} delayed={s.is_delayed} atRisk={s.is_at_risk} />
+                      <FlagBadges status={s.status} delayed={s.is_delayed} atRisk={s.is_at_risk} stale={s.risk_stale} />
                     </span>
                   </TableCell>
                   <TableCell>

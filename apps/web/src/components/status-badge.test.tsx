@@ -20,4 +20,10 @@ describe("status and flags together", () => {
     render(<FlagBadges status="in_transit" delayed atRisk={false} />);
     expect(screen.getByText("Delayed")).toBeTruthy();
   });
+
+  it("shows No recent update separately from Delayed", () => {
+    render(<FlagBadges status="in_transit" delayed={false} atRisk={false} stale />);
+    expect(screen.getByText("No recent update")).toBeTruthy();
+    expect(screen.queryByText("Delayed")).toBeNull();
+  });
 });

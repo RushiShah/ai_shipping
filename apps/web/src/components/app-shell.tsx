@@ -12,6 +12,7 @@ const SECTIONS: { title: string; items: Item[] }[] = [
     items: [
       { href: "/", label: "Control Tower" },
       { href: "/shipments", label: "Shipments", permission: "shipments:view" },
+      { href: "/risk", label: "Delay risk", permission: "shipments:view" },
       { href: "/documents", label: "Documents", permission: "documents:view" },
       { href: "/carriers", label: "Carriers", permission: "carriers:view" },
     ],

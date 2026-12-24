@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import type { Filters } from "@/lib/filters";
 import type { Schemas } from "@/lib/me";
-import { FLAGS, label, MODES, STATUSES } from "@/lib/status";
+import { FLAGS, flagLabel, label, MODES, STATUSES } from "@/lib/status";
 import { useSession } from "@/lib/session";
 import { useLoad } from "@/lib/use-load";
 
@@ -70,7 +70,7 @@ export function ShipmentFilters({
       </Field>
       {select("status", "Status", value.status?.[0], STATUSES.map((s) => [s, label(s)]))}
       {attention &&
-        select("flag", "Attention", value.flag, FLAGS.map((f) => [f, label(f)]))}
+        select("flag", "Attention", value.flag, FLAGS.map((f) => [f, flagLabel(f)]))}
       {select("mode", "Mode", value.mode, MODES.map((m) => [m, label(m)]))}
       {can("carriers:view") &&
         select(

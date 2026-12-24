@@ -20,7 +20,11 @@ export const STATUSES = [
 
 export const MODES = ["parcel", "road", "air", "ocean"] as const;
 
-export const FLAGS = ["delayed", "at_risk", "in_transit", "pending_pickup", "exception"] as const;
+export const FLAGS = ["delayed", "at_risk", "stale", "in_transit", "pending_pickup", "exception"] as const;
+
+export function flagLabel(flag: string): string {
+  return flag === "stale" ? "No recent update" : label(flag);
+}
 
 export function label(value: string): string {
   const text = value.replaceAll("_", " ");

@@ -102,7 +102,13 @@ function Figures({ data, filters }: { data: Schemas["Dashboard"]; filters: Filte
           label="At risk"
           value={counts.at_risk}
           href={link({ flag: "at_risk" })}
-          note="Held, failed delivery, exception, or due within 48h and not picked up"
+          note="Missed step, held, quiet or otherwise likely to be late"
+        />
+        <Tile
+          label="No recent update"
+          value={counts.stale}
+          href={link({ flag: "stale" })}
+          note="With the carrier and quiet for longer than usual"
         />
         <Tile label="Exceptions" value={counts.exception} href={link({ flag: "exception" })} />
         <Tile

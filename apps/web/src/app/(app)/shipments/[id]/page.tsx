@@ -4,6 +4,8 @@ import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 
 import { CargoEditor } from "@/components/cargo-editor";
+import { RiskCard } from "@/components/risk-card";
+import { ShipmentTimeline } from "@/components/shipment-timeline";
 import { ShipmentDocuments } from "@/components/shipment-documents";
 import { Field, selectClass, useAction } from "@/components/form";
 import { Require } from "@/components/require";
@@ -58,6 +60,8 @@ function View({ shipment, reload }: { shipment: Shipment; reload: () => void }) 
   const router = useRouter();
   const { busy, run, status } = useAction();
   const base = `/shipments/${shipment.id}`;
+  // Events arrive oldest first.
+  const latest = shipment.events.at(-1);
 
   const act = (action: () => Promise<unknown>, success?: string) =>
     void run(action, success).then(reload);
@@ -75,6 +79,7 @@ function View({ shipment, reload }: { shipment: Shipment; reload: () => void }) 
           status={shipment.status}
           delayed={shipment.is_delayed}
           atRisk={shipment.is_at_risk}
+          stale={shipment.risk_stale}
         />
         <Badge variant="outline">Source: {label(shipment.data_origin)}</Badge>
       </div>
@@ -191,23 +196,16 @@ function View({ shipment, reload }: { shipment: Shipment; reload: () => void }) 
           )}
         </Section>
 
+        <Section title="Delay risk">
+          <p className="text-muted-foreground">
+            Latest tracking update:{" "}
+            {latest ? `${formatTime(latest.event_time)} · ${label(latest.source)}` : "none"}
+          </p>
+          <RiskCard risk={shipment.risk} assessments={shipment.assessments} />
+        </Section>
+
         <Section title="Timeline">
-          {shipment.events.length === 0 && <Empty>No events yet.</Empty>}
-          <ol aria-label="Timeline" className="flex flex-col gap-2">
-            {[...shipment.events].reverse().map((event) => (
-              <li key={event.id} className="border-l-2 pl-3">
-                <p className="font-medium">
-                  {label(event.code)}
-                  {!event.applied && (
-                    <span className="font-normal text-muted-foreground"> (recorded only)</span>
-                  )}
-                </p>
-                <p className="text-muted-foreground">
-                  {formatTime(event.event_time)} · {event.city} · {label(event.source)}
-                </p>
-              </li>
-            ))}
-          </ol>
+          <ShipmentTimeline events={shipment.events} steps={shipment.timeline} />
         </Section>
 
         <Costs shipment={shipment} onSaved={reload} />

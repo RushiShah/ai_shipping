@@ -17,10 +17,12 @@ export function FlagBadges({
   status,
   delayed,
   atRisk,
+  stale,
 }: {
   status: string;
   delayed: boolean;
   atRisk: boolean;
+  stale?: boolean;
 }) {
   return (
     <>
@@ -28,11 +30,12 @@ export function FlagBadges({
       {atRisk && (
         <Badge
           variant="outline"
-          title="Customs hold, failed delivery or exception, or due within 48 hours and not picked up"
+          title="Missed step, held, quiet or otherwise likely to be late"
         >
           At risk
         </Badge>
       )}
+      {stale && <Badge variant="outline">No recent update</Badge>}
     </>
   );
 }
