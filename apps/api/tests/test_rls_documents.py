@@ -89,7 +89,7 @@ def test_the_worker_sees_jobs_but_no_documents_until_it_sets_a_context(two_orgs,
     assert count(worker_db, "documents") == 1
 
 
-@pytest.mark.parametrize("table", ["users", "shipments", "sessions", "memberships"])
+@pytest.mark.parametrize("table", ["users", "shipment_parties", "sessions", "memberships"])
 def test_the_worker_cannot_read_anything_else(table, worker_db):
     with pytest.raises(ProgrammingError):
         count(worker_db, table)

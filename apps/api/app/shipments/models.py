@@ -1,8 +1,10 @@
 from datetime import date, datetime
 from decimal import Decimal
+from typing import Any
 from uuid import UUID
 
 from sqlalchemy import ForeignKey, Index, Numeric, String, UniqueConstraint, func
+from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.db import Base
@@ -38,6 +40,12 @@ class Shipment(TenantRow, Base):
     created_at: Mapped[datetime] = mapped_column(TZ, server_default=func.now())
     updated_at: Mapped[datetime] = mapped_column(TZ, server_default=func.now())
     deleted_at: Mapped[datetime | None] = mapped_column(TZ)
+    # The current delay risk. Refreshed by app.risk and never counted as an edit.
+    risk_level: Mapped[str | None] = mapped_column(String(10))
+    risk_score: Mapped[int | None]
+    risk_stale: Mapped[bool] = mapped_column(default=False, server_default="false")
+    risk_checked_at: Mapped[datetime | None] = mapped_column(TZ)
+    risk: Mapped[dict[str, Any] | None] = mapped_column(JSONB(none_as_null=True))
     __table_args__ = (
         UniqueConstraint("id", "organization_id"),
         UniqueConstraint("organization_id", "reference"),
@@ -45,6 +53,7 @@ class Shipment(TenantRow, Base):
         same_org("carrier_id", "carriers", None),
         same_org("carrier_service_id", "carrier_services", None),
         Index("ix_shipments_org_status", "organization_id", "status"),
+        Index("ix_shipments_org_risk", "organization_id", "risk_level"),
         Index("ix_shipments_org_created", "organization_id", "created_at"),
         Index("ix_shipments_carrier_tracking", "organization_id", "carrier_id", "tracking_number"),
     )

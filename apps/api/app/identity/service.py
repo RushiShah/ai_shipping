@@ -33,6 +33,7 @@ from app.identity.schemas import (
     ProjectUpdateIn,
     RoleOut,
 )
+from app.risk.models import RiskSettings
 
 
 def create_organization(
@@ -52,6 +53,7 @@ def create_organization(
             RolePermission(role_id=role.id, organization_id=org_id, permission=p)
             for p in sorted(permissions)
         )
+    db.add(RiskSettings(organization_id=org_id))
     db.flush()
     return org
 
