@@ -1,8 +1,10 @@
+from uuid import UUID
+
 from sqlalchemy import select
 
 from app.db import SessionLocal, set_context
 from app.identity import service
-from app.identity.models import Membership, Organization, Project, Role, User
+from app.identity.models import Membership, MembershipProject, Organization, Project, Role, User
 from app.identity.passwords import hash_password
 
 PASSWORD = "Passw0rd!2026"
@@ -38,3 +40,24 @@ def make_user(org, template_key: str, email: str | None = None, password: str = 
         )
         db.commit()
         return user
+
+
+def limit_to_projects(org, email: str, project_ids) -> None:
+    with SessionLocal() as db:
+        set_context(db, org_id=org.id)
+        membership = db.scalar(select(Membership).join(User).where(User.email == email))
+        membership.all_projects = False
+        db.add_all(
+            MembershipProject(membership_id=membership.id, project_id=p, organization_id=org.id)
+            for p in project_ids
+        )
+        db.commit()
+
+
+def add_project(org, name: str) -> UUID:
+    with SessionLocal() as db:
+        set_context(db, org_id=org.id)
+        project = Project(organization_id=org.id, name=name)
+        db.add(project)
+        db.commit()
+        return project.id
