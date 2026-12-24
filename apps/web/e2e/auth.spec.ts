@@ -53,3 +53,17 @@ test("signing out ends the session", async ({ page }) => {
   await page.goto("/");
   await expect(page.getByRole("heading", { name: "Sign in" })).toBeVisible();
 });
+
+test("saving a role's permissions confirms and keeps the role open", async ({ page }) => {
+  const name = `E2E role ${Date.now()}`;
+  await signIn(page, "org_admin@northwind.example");
+  await page.getByRole("link", { name: "Roles" }).click();
+  await page.getByLabel("New role name").fill(name);
+  await page.getByRole("button", { name: "Create role" }).click();
+  const role = page.locator("details").filter({ hasText: name });
+  await role.locator("summary").click();
+  await role.getByRole("group", { name: "audit" }).getByLabel("view").check();
+  await role.getByRole("button", { name: "Save permissions" }).click();
+  await expect(role.getByText("1 permissions")).toBeVisible();
+  await expect(role.getByText("Saved")).toBeVisible();
+});

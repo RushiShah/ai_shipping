@@ -110,13 +110,17 @@ def project_name_taken(db: Session, org_id: UUID, name: str, other_than: UUID | 
 
 
 def has_administrator(db: Session, org_id: UUID) -> bool:
-    """True if an active member can still manage both users and roles."""
+    """True if an active member with every project can still manage both users and roles.
+
+    A project-limited member does not count: they cannot restore anyone's full access.
+    """
     found = db.scalar(
         select(Membership.id)
         .join(RolePermission, RolePermission.role_id == Membership.role_id)
         .where(
             Membership.organization_id == org_id,
             Membership.is_active,
+            Membership.all_projects,
             RolePermission.permission.in_(("users:update", "roles:update")),
         )
         .group_by(Membership.id)

@@ -57,7 +57,7 @@ function Roles() {
       <div className="flex flex-col gap-3">
         {roles.data.items.map((role) => (
           <RoleEditor
-            key={`${role.id}:${role.permissions.join()}`}
+            key={role.id}
             role={role}
             all={all.data!}
             onSaved={roles.reload}

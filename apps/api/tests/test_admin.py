@@ -225,3 +225,23 @@ def test_every_write_creates_an_audit_row_without_passwords(client, org, db_sess
     assert listed.json()["total"] == 2 and len(listed.json()["items"]) == 1
     assert listed.json()["items"][0]["actor_name"] == "org_admin"
     assert client.get(f"{API}/audit-logs", params={"page_size": 101}).status_code == 422
+
+
+def test_a_project_limited_admin_does_not_count_as_the_remaining_admin(client, org):
+    project = client.get(f"{API}/projects").json()["items"][0]
+    add_user(
+        client,
+        "limited@example.com",
+        role(client, "org_admin")["id"],
+        all_projects=False,
+        project_ids=[project["id"]],
+    )
+    admin = member(client, "admin@example.com")
+    url = f"{API}/users/{admin['membership_id']}"
+    for body in (
+        {"role_id": role(client, "viewer")["id"]},
+        {"is_active": False},
+        {"all_projects": False, "project_ids": [project["id"]]},
+    ):
+        r = client.patch(url, json=body)
+        assert r.status_code == 409 and code(r) == "last_admin", body
