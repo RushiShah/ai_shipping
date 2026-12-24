@@ -4,6 +4,7 @@ from sqlalchemy.orm import Session
 
 from app.db import get_db
 from app.errors import install_error_handlers
+from app.identity import admin_router, auth_router
 from app.logging import install_logging
 
 app = FastAPI(title="Logistics Intelligence API", version="0.1.0")
@@ -24,4 +25,6 @@ def ready(db: Session = Depends(get_db)) -> dict[str, str]:
     return {"status": "ready"}
 
 
+api.include_router(auth_router.router)
+api.include_router(admin_router.router)
 app.include_router(api)
