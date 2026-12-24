@@ -33,7 +33,9 @@ def _apply_context(session: Session, _tx: SessionTransaction, connection: Connec
     connection.execute(_SET_CONTEXT, _params(session))
 
 
-def set_context(session: Session, *, org_id: UUID | None = None, user_id: UUID | None = None) -> None:
+def set_context(
+    session: Session, *, org_id: UUID | None = None, user_id: UUID | None = None
+) -> None:
     """Set the tenant context for this session, including transactions started later."""
     if org_id is not None:
         session.info["org_id"] = org_id

@@ -1,0 +1,40 @@
+from sqlalchemy import select
+
+from app.db import SessionLocal, set_context
+from app.identity import service
+from app.identity.models import Membership, Organization, Project, Role, User
+from app.identity.passwords import hash_password
+
+PASSWORD = "Passw0rd!2026"
+
+
+def make_org(name: str) -> Organization:
+    with SessionLocal() as db:
+        org = service.create_organization(db, name)
+        db.add(Project(organization_id=org.id, name=f"{name} project"))
+        db.commit()
+        return org
+
+
+def role_id(db, org_id, template_key):
+    return db.scalar(
+        select(Role.id).where(Role.organization_id == org_id, Role.template_key == template_key)
+    )
+
+
+def make_user(org, template_key: str, email: str | None = None, password: str = PASSWORD) -> User:
+    with SessionLocal() as db:
+        set_context(db, org_id=org.id)
+        email = (email or f"{template_key}-{org.id.hex[:6]}@example.com").lower()
+        user = db.scalar(select(User).where(User.email == email))
+        if user is None:
+            user = User(email=email, full_name=template_key, password_hash=hash_password(password))
+            db.add(user)
+            db.flush()
+        db.add(
+            Membership(
+                organization_id=org.id, user_id=user.id, role_id=role_id(db, org.id, template_key)
+            )
+        )
+        db.commit()
+        return user
