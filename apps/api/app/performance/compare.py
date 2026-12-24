@@ -67,6 +67,7 @@ def compare(context: Context, data: CompareIn) -> CompareOut:
                 on_time=figure.value if figure else None,
                 on_time_count=figure.count if figure else 0,
                 meets_date=None if data.arrive_by is None else arrives <= data.arrive_by,
+                has_rate=card is not None,
             )
         )
         details[service.id] = (service.carrier_id, price, bool(card and card.data_origin == "seed"))

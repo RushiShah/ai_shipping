@@ -309,3 +309,18 @@ def test_import_saves_all_or_nothing_with_row_errors(ctx, lane):
         ("Fuel", True),
         ("Remote", False),
     ]
+
+
+@pytest.mark.parametrize("what", ["service", "carrier"])
+def test_removing_unused_cards_with_their_owner_is_audited(ctx, lane, db_session, what):
+    carrier, service = lane
+    card = post(ctx, service).json()
+    url = f"{API}/carriers/{carrier['id']}"
+    target = f"{url}/services/{service['id']}" if what == "service" else url
+    assert ctx.client.delete(target).status_code == 204
+    set_context(db_session, org_id=ctx.org.id)
+    [entry] = db_session.scalars(
+        select(AuditLog).where(AuditLog.entity_type == "rate_card", AuditLog.action == "delete")
+    ).all()
+    assert str(entry.entity_id) == card["id"]
+    assert entry.before["origin_country"] == "IN"

@@ -1,3 +1,4 @@
+from dataclasses import replace
 from decimal import Decimal
 from uuid import uuid4
 
@@ -100,3 +101,38 @@ def test_the_explanation_names_the_trade_off_and_the_gaps():
     )
     alone = rank(options[:1], "cost")
     assert alone.explanation[1] == "It is the only option that can be suggested."
+
+
+def test_the_explanation_does_not_claim_more_than_the_arrival_date_allows():
+    options = [
+        option("Cheap", "5", 9, meets=False),
+        option("Ok", "11", 3, 0.8, 20, meets=True),
+    ]
+    assert (
+        rank(options, "cost").explanation[0]
+        == "Cheapest that arrives in time at USD 11.00: Ok Road."
+    )
+    assert (
+        rank(options, "speed").explanation[0] == "Fastest that arrives in time at 3 days: Ok Road."
+    )
+    assert rank(options, "reliability").explanation[0] == (
+        "Most reliable of those that arrive in time: 80% on time of 20: Ok Road."
+    )
+    split = [
+        option("One", "10", meets=False),
+        option("Two", "12", meets=False),
+        option("Euro", "9", currency="EUR", meets=True),
+    ]
+    assert rank(split, "cost").explanation[0] == (
+        "No suggestion: no option priced in USD arrives by that date. Euro Road (EUR) does, "
+        "but currencies are not compared."
+    )
+
+
+def test_a_rate_with_nothing_to_price_is_not_a_missing_rate():
+    priced_later = replace(option("Has", None), has_rate=True)
+    result = rank([priced_later, option("None", None)], "cost")
+    assert result.explanation == [
+        "No suggestion: there is nothing to price.",
+        "No rate on file: None Road.",
+    ]

@@ -51,6 +51,12 @@ describe("ShipmentPrice", () => {
     expect(onRecalculate).toHaveBeenCalled();
   });
 
+  it("says when the price is too large to record", () => {
+    const huge = { id: "s1", price: null, price_history: [], price_missing: "too_large" };
+    render(<ShipmentPrice shipment={huge} />);
+    expect(screen.getByText(/too large to record/)).toBeTruthy();
+  });
+
   it("labels demo rates", () => {
     render(<ShipmentPrice shipment={{ ...shipment, price: { ...price, is_demo: true } }} />);
     expect(screen.getByText("Demo rates")).toBeTruthy();

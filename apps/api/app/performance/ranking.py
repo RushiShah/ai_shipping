@@ -20,6 +20,7 @@ class Option:
     on_time: float | None  # None: not enough data
     on_time_count: int
     meets_date: bool | None  # None: no arrival date asked for
+    has_rate: bool = False  # a card applies, even when there was nothing to price
 
     @property
     def name(self) -> str:
@@ -49,11 +50,14 @@ def _days(count: int) -> str:
     return f"{count} day" if count == 1 else f"{count} days"
 
 
-def _won(best: Option, priority: Priority) -> str:
+def _won(best: Option, priority: Priority, some_are_late: bool) -> str:
+    """`some_are_late`: cheaper or quicker options were left out for missing the date."""
+    among = " that arrives in time" if some_are_late else ""
+    reliable = "Most reliable of those that arrive in time" if some_are_late else "Most reliable"
     what = {
-        "cost": f"Cheapest at {best.currency} {best.total:.2f}",
-        "speed": f"Fastest at {_days(best.transit_days)}",
-        "reliability": f"Most reliable: {(best.on_time or 0):.0%} on time of {best.on_time_count}",
+        "cost": f"Cheapest{among} at {best.currency} {best.total:.2f}",
+        "speed": f"Fastest{among} at {_days(best.transit_days)}",
+        "reliability": f"{reliable}: {(best.on_time or 0):.0%} on time of {best.on_time_count}",
     }[priority]
     return f"{what}: {best.name}."
 
@@ -88,7 +92,7 @@ def rank(options: list[Option], priority: Priority) -> Ranking:
     explanation: list[str] = []
     if able:
         best = able[0]
-        explanation.append(_won(best, priority))
+        explanation.append(_won(best, priority, len(in_time) < len(ranked)))
         explanation.append(
             _against(best, able[1])
             if len(able) > 1
@@ -96,10 +100,18 @@ def rank(options: list[Option], priority: Priority) -> Ranking:
         )
     elif not options:
         explanation.append("No suggestion: no active carrier service handles this mode.")
+    elif not ranked and any(o.has_rate for o in options):
+        explanation.append("No suggestion: there is nothing to price.")
     elif not ranked:
         explanation.append("No suggestion: no option has a rate on file.")
     elif not in_time:
-        explanation.append("No suggestion: no option arrives by that date.")
+        arriving = next((o for o in others if o.meets_date), None)
+        explanation.append(
+            f"No suggestion: no option priced in {currency} arrives by that date. "
+            f"{arriving.name} ({arriving.currency}) does, but currencies are not compared."
+            if arriving
+            else "No suggestion: no option arrives by that date."
+        )
     else:
         explanation.append("No suggestion: no option has enough deliveries for an on-time rate.")
 
@@ -113,5 +125,5 @@ def rank(options: list[Option], priority: Priority) -> Ranking:
         "Not ranked, priced in another currency",
         [f"{o.name} ({o.currency})" for o in others],
     )
-    note("No rate on file", [o.name for o in unrated])
+    note("No rate on file", [o.name for o in unrated if not o.has_rate])
     return Ranking([*ranked, *others, *unrated], able[0].service_id if able else None, explanation)

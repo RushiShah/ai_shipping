@@ -36,7 +36,7 @@ class RateCard(TenantRow, Base):
 
 
 class ShipmentPrice(ShipmentChild, Base):
-    """The expected price as it was worked out. Never edited."""
+    """The expected price as it was worked out. Its amounts are never edited."""
 
     __tablename__ = "shipment_prices"
     rate_card_id: Mapped[UUID] = mapped_column(index=True)
@@ -46,6 +46,8 @@ class ShipmentPrice(ShipmentChild, Base):
     total: Mapped[Decimal] = mapped_column(Money)
     currency: Mapped[str] = mapped_column(String(3))
     reason: Mapped[str] = mapped_column(String(10))  # auto | manual
+    # Set when the shipment changed before pickup and no price could replace this one.
+    superseded: Mapped[bool] = mapped_column(default=False, server_default="false")
     created_at: Mapped[datetime] = mapped_column(TZ, server_default=func.clock_timestamp())
     created_by: Mapped[UUID | None] = mapped_column(ForeignKey("users.id"))
     __table_args__ = (

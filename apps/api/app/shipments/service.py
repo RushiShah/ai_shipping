@@ -104,19 +104,18 @@ def _rows(context: Context, model, shipment_id: UUID, *order):
     ).all()
 
 
-# Until the goods are collected, the expected price follows the shipment.
-BEFORE_PICKUP = ("draft", "ready_for_dispatch", "booked", "pickup_scheduled")
-
-
 def _price_fields(context: Context, shipment: Shipment, missing: str | None) -> dict:
     if "carriers:view" not in context.permissions:  # prices reveal the rates
         return {"price": None, "price_history": [], "price_missing": None}
     found = pricing.history(context.db, shipment.id)
     current = found[0] if found else None
-    if shipment.status in BEFORE_PICKUP or current is None:
+    # A saved price that no longer describes the shipment is only history.
+    if current and pricing.is_superseded(context.db, shipment.id):
+        current = None
+    waiting = pricing.awaiting_pickup(context.db, shipment)
+    if waiting or current is None:
         now = pricing.missing_reason(context.db, shipment)
-        # A saved price that no longer describes the shipment is only history.
-        if now and shipment.status in BEFORE_PICKUP:
+        if now and waiting:
             current = None
         missing = missing or now
     return {"price": current, "price_history": found, "price_missing": missing}
@@ -402,7 +401,9 @@ def update(context: Context, shipment_id: UUID, data: ShipmentUpdateIn) -> Shipm
     _write_children(context, shipment, data)
     if shipment.estimated_delivery != estimate:
         _add_estimate(context, shipment, "manual")
-    if shipment.status in BEFORE_PICKUP and _price_inputs(context, shipment) != priced_from:
+    if pricing.awaiting_pickup(context.db, shipment) and (
+        _price_inputs(context, shipment) != priced_from
+    ):
         pricing.reprice(context.db, shipment, reason="auto", actor_id=context.user.id)
     if _risk_inputs(shipment) != basis:
         risk.assess_safely(context.db, shipment, datetime.now(UTC), "edit")

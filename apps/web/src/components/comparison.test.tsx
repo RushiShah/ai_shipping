@@ -19,6 +19,7 @@ const option: Schemas["CompareOption"] = {
   on_time: 0.88,
   on_time_count: 42,
   meets_date: true,
+  has_rate: true,
   is_demo: true,
 };
 const result: Schemas["CompareOut"] = {
@@ -32,7 +33,8 @@ const result: Schemas["CompareOut"] = {
   demo_rates: true,
   options: [
     option,
-    { ...option, service_id: "b", carrier_name: "Other", total: null, currency: null, lines: [], on_time: null, on_time_count: 4, meets_date: false, is_demo: false },
+    { ...option, service_id: "b", carrier_name: "Other", total: null, currency: null, lines: [], on_time: null, on_time_count: 4, meets_date: false, is_demo: false, has_rate: false },
+    { ...option, service_id: "c", carrier_name: "Empty", total: null, currency: null, lines: [], is_demo: false },
   ],
 };
 
@@ -47,5 +49,6 @@ describe("Comparison", () => {
     expect(within(second).getByText("Not enough data (4)")).toBeTruthy();
     expect(screen.getByRole("list", { name: "Why" }).children).toHaveLength(2);
     expect(screen.getByText("Demo rates")).toBeTruthy();
+    expect(within(screen.getAllByRole("row")[3]).getByText("Not priced")).toBeTruthy();
   });
 });

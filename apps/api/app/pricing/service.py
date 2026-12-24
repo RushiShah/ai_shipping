@@ -13,7 +13,8 @@ from app.identity.deps import Context
 from app.pricing import rules
 from app.pricing.models import RateCard, ShipmentPrice
 from app.pricing.schemas import PriceOut, RateCardIn, RateCardOut
-from app.shipments.models import Shipment, ShipmentPackage
+from app.shipments import status
+from app.shipments.models import Shipment, ShipmentPackage, StatusHistory
 from app.shipments.repository import today
 
 
@@ -237,6 +238,24 @@ def delete(context: Context, card_id: UUID) -> None:
 
 # The expected price of one shipment.
 
+MAX_TOTAL = Decimal("999999999999.99")  # what the price column holds
+# Until the goods are collected, the expected price follows the shipment.
+_BEFORE_PICKUP = ("draft", *status.PENDING_PICKUP)
+
+
+def awaiting_pickup(db: Session, shipment: Shipment) -> bool:
+    if shipment.status in _BEFORE_PICKUP:
+        return True
+    # An exception can be raised before the goods are collected.
+    return shipment.status == "exception" and not db.scalar(
+        select(StatusHistory.id)
+        .where(
+            StatusHistory.shipment_id == shipment.id,
+            StatusHistory.to_status.in_(("picked_up", "in_transit")),
+        )
+        .limit(1)
+    )
+
 
 def packages_of(db: Session, shipment_id: UUID) -> list[rules.Package]:
     rows = db.scalars(
@@ -269,11 +288,22 @@ def _find(
         shipment.destination_country,
         shipment.planned_pickup or today(),
     )
-    return card, packages, None if card else "no_rate_card"
+    if card is None:
+        return None, packages, "no_rate_card"
+    price = rules.price(to_card(card), packages)
+    assert price is not None  # there are packages
+    if price.total > MAX_TOTAL:
+        return None, packages, "too_large"
+    return card, packages, None
 
 
 def missing_reason(db: Session, shipment: Shipment) -> str | None:
     return _find(db, shipment)[2]
+
+
+def is_superseded(db: Session, shipment_id: UUID) -> bool:
+    latest = _latest(db, shipment_id)
+    return latest is not None and latest.superseded
 
 
 def _latest(db: Session, shipment_id: UUID) -> ShipmentPrice | None:
@@ -290,6 +320,9 @@ def reprice(db: Session, shipment: Shipment, *, reason: str, actor_id: UUID | No
     db.flush()
     card, packages, missing = _find(db, shipment)
     if card is None:
+        latest = _latest(db, shipment.id)
+        if latest and awaiting_pickup(db, shipment):
+            latest.superseded = True
         return missing
     # Keep the card from being changed or deleted until the price that names it is saved.
     db.execute(
@@ -299,6 +332,7 @@ def reprice(db: Session, shipment: Shipment, *, reason: str, actor_id: UUID | No
     latest = _latest(db, shipment.id)
     if (
         latest
+        and not latest.superseded
         and (latest.rate_card_id, latest.basis, latest.lines, latest.total, latest.currency)
         == (row.rate_card_id, row.basis, row.lines, row.total, row.currency)
         # Without a pickup date the day moves on by itself; that is not a new price.

@@ -92,12 +92,38 @@ def _keep_priced(context: Context, *conditions) -> None:
         )
 
 
+def _log_removed_cards(context: Context, *conditions) -> None:
+    """Deleting a service or carrier takes its unused rate cards with it."""
+    cards = context.db.scalars(
+        select(RateCard)
+        .join(CarrierService, CarrierService.id == RateCard.carrier_service_id)
+        .where(RateCard.organization_id == context.org_id, *conditions)
+    )
+    for card in cards:
+        before: dict[str, object] = {
+            name: str(getattr(card, name))
+            for name in (
+                "carrier_service_id",
+                "origin_country",
+                "destination_country",
+                "currency",
+                "valid_from",
+                "valid_to",
+                "minimum_charge",
+                "divisor",
+            )
+        }
+        before |= {"bands": card.bands, "surcharges": card.surcharges}
+        audit.log(context, "delete", "rate_card", card.id, before=before)
+
+
 def delete(context: Context, carrier_id: UUID) -> None:
     carrier = get_carrier(context, carrier_id)
     used = context.db.scalar(select(Shipment.id).where(Shipment.carrier_id == carrier.id).limit(1))
     if used:
         raise AppError(409, "carrier_in_use", "Shipments use this carrier. Deactivate it instead")
     _keep_priced(context, CarrierService.carrier_id == carrier.id)
+    _log_removed_cards(context, CarrierService.carrier_id == carrier.id)
     audit.log(
         context,
         "delete",
@@ -177,6 +203,7 @@ def delete_service(context: Context, carrier_id: UUID, service_id: UUID) -> None
     ):
         raise AppError(409, "carrier_in_use", "Shipments use this service")
     _keep_priced(context, CarrierService.id == service.id)
+    _log_removed_cards(context, CarrierService.id == service.id)
     audit.log(context, "update", "carrier", carrier.id, before={"removed_service": service.name})
     context.db.delete(service)
     context.db.commit()

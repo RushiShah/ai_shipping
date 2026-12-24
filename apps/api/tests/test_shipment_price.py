@@ -148,3 +148,62 @@ def test_imported_shipments_say_why_they_are_not_priced(ctx):
     found = ctx.client.get(f"{API}/shipments", params={"q": "IMP-1"}).json()["items"][0]
     # CSV rows name a carrier but no service, so the reason is shown instead.
     assert ctx.get(found)["price_missing"] == "no_service"
+
+
+def test_a_price_for_another_route_never_comes_back_as_expected(ctx):
+    carrier, service = setup(ctx)
+    picked = shipment(ctx, carrier, service, reference="A")
+    change(ctx, picked, destination_country="SG")
+    ctx.move(picked, "ready_for_dispatch", "booked", "pickup_scheduled", "picked_up")
+    assert ctx.get(picked)["price"] is None
+
+    waiting = shipment(ctx, carrier, service, reference="B")
+    change(ctx, waiting, destination_country="SG")
+    year = {"valid_from": "2020-01-01", "valid_to": "2035-12-31"}
+    assert post(ctx, service, destination_country="SG", **year).status_code == 201
+    seen = ctx.get(waiting)
+    assert (seen["price"], seen["price_missing"], len(seen["price_history"])) == (None, None, 1)
+    assert recalculate(ctx, waiting).json()["price"]["total"] == "268.80"
+
+
+def test_a_price_returns_when_the_shipment_goes_back_to_its_route(ctx):
+    found = shipment(ctx, *setup(ctx))
+    change(ctx, found, destination_country="SG")
+    back = change(ctx, found, destination_country="AE")
+    assert back["price"]["total"] == "268.80" and len(back["price_history"]) == 2
+
+
+def test_an_exception_before_pickup_does_not_freeze_the_price(ctx):
+    found = shipment(ctx, *setup(ctx))
+    ctx.move(found, "ready_for_dispatch", "booked", "pickup_scheduled", "exception")
+    heavier = change(ctx, found, packages=[{"count": 1, "weight": "200", "weight_unit": "kg"}])
+    assert heavier["price"]["total"] == "425.60"
+
+
+def test_an_exception_after_pickup_keeps_the_price_frozen(ctx):
+    found = shipment(ctx, *setup(ctx))
+    ctx.move(found, "ready_for_dispatch", "booked", "pickup_scheduled", "picked_up", "exception")
+    heavier = change(ctx, found, packages=[{"count": 1, "weight": "200", "weight_unit": "kg"}])
+    assert heavier["price"]["total"] == "268.80"
+
+
+def test_a_price_too_large_to_record_is_a_reason_not_a_crash(ctx):
+    carrier, service = setup(ctx)
+    huge = [
+        {
+            "count": 1,
+            "weight": "1",
+            "weight_unit": "kg",
+            "length": "120000",
+            "width": "80000",
+            "height": "1000000",
+            "dimension_unit": "cm",
+        }
+    ]
+    found = shipment(ctx, carrier, service, packages=huge)
+    assert (found["price"], found["price_missing"]) == (None, "too_large")
+    assert recalculate(ctx, found).json()["price_missing"] == "too_large"
+    normal = change(ctx, found, packages=PACKAGES)
+    assert normal["price"]["total"] == "268.80"
+    again = change(ctx, normal, packages=huge)
+    assert (again["price"], again["price_missing"]) == (None, "too_large")

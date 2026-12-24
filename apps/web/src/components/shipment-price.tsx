@@ -14,6 +14,7 @@ const WHY_NOT: Record<string, string> = {
   no_service: "Choose a carrier service to get an expected price.",
   no_packages: "Add packages to get an expected price.",
   no_rate_card: "No rate card covers this service and route on the pickup date.",
+  too_large: "The price for these packages is too large to record. Check their weights and sizes.",
 };
 
 const kg = (value: string) => `${Number(value)} kg`;

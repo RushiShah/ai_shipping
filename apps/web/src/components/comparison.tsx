@@ -49,7 +49,11 @@ export function Comparison({ result }: { result: Schemas["CompareOut"] }) {
                 </TableCell>
                 <TableCell>
                   {option.total === null ? (
-                    "No rate on file"
+                    option.has_rate ? (
+                      "Not priced"
+                    ) : (
+                      "No rate on file"
+                    )
                   ) : (
                     <details>
                       <summary className="cursor-pointer">

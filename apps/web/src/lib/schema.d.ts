@@ -1234,6 +1234,8 @@ export interface components {
             on_time_count: number;
             /** Meets Date */
             meets_date: boolean | null;
+            /** Has Rate */
+            has_rate: boolean;
             /** Is Demo */
             is_demo: boolean;
         };

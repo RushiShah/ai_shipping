@@ -170,7 +170,8 @@ function Profile() {
         </form>
       )}
       {status}
-      <RateCards carrier={data} />
+      {/* Removing a service removes its cards, so the list starts again when services change. */}
+      <RateCards key={data.services?.map((s) => s.id).join()} carrier={data} />
     </div>
   );
 }

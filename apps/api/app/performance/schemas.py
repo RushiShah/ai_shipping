@@ -95,6 +95,7 @@ class CompareOption(Schema):
     on_time: float | None
     on_time_count: int
     meets_date: bool | None
+    has_rate: bool
     is_demo: bool
 
 

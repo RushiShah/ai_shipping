@@ -113,3 +113,15 @@ def test_compare_changes_nothing_and_respects_project_access(ctx, two):
     login(ctx.client, "o@example.com")
     refused = ctx.client.post(f"{API}/compare", json={"shipment_id": shipment["id"]})
     assert refused.status_code == 404
+
+
+def test_a_shipment_without_packages_does_not_read_as_a_missing_rate(ctx, two):
+    shipment = ctx.create(reference="EMPTY")
+    result = compare(ctx, shipment_id=shipment["id"])
+    assert [(o["total"], o["has_rate"]) for o in result["options"]] == [(None, True)] * 2
+    assert result["explanation"] == [
+        "No suggestion: there is nothing to price.",
+        "This shipment has no packages, so nothing can be priced.",
+    ]
+    away = compare(ctx, destination_country="SG")
+    assert [o["has_rate"] for o in away["options"]] == [False, False]

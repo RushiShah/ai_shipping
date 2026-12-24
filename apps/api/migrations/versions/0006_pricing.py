@@ -45,6 +45,7 @@ CREATE TABLE shipment_prices (
     total NUMERIC(14, 2) NOT NULL,
     currency VARCHAR(3) NOT NULL,
     reason VARCHAR(10) NOT NULL,
+    superseded BOOLEAN DEFAULT false NOT NULL,
     created_at TIMESTAMP WITH TIME ZONE DEFAULT clock_timestamp() NOT NULL,
     created_by UUID,
     FOREIGN KEY(created_by) REFERENCES users (id),

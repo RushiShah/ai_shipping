@@ -16,7 +16,10 @@ export function BasicFields({ values = {} }: { values?: Values }) {
   const projects = useLoad<Schemas["Page_ProjectOut_"]>("/projects", { page_size: 100 });
   const carriers = useLoad<Schemas["Page_CarrierOut_"]>("/carriers", { page_size: 100 });
   const [carrierId, setCarrierId] = useState(values.carrier_id ?? "");
-  const services = carriers.data?.items.find((c) => c.id === carrierId)?.services ?? [];
+  // A deactivated service is not offered, but a shipment that has one keeps it.
+  const services = (carriers.data?.items.find((c) => c.id === carrierId)?.services ?? []).filter(
+    (s) => s.is_active || s.id === values.carrier_service_id,
+  );
   if (projects.loading || (can("carriers:view") && carriers.loading)) return <p>Loading…</p>;
 
   return (
@@ -86,7 +89,7 @@ export function BasicFields({ values = {} }: { values?: Values }) {
             <option value="">Not chosen</option>
             {services.map((s) => (
               <option key={s.id} value={s.id}>
-                {s.name}
+                {s.is_active ? s.name : `${s.name} (inactive)`}
               </option>
             ))}
           </select>
