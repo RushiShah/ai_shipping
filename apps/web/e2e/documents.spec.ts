@@ -70,3 +70,60 @@ test("a viewer sees documents but no upload button", async ({ page }) => {
   await expect(page.getByRole("heading", { name: "Documents" })).toBeVisible();
   await expect(page.getByRole("button", { name: "Upload" })).toHaveCount(0);
 });
+
+async function open(page: Page, filename: string) {
+  await page.getByRole("link", { name: filename }).first().click();
+  await expect(page.getByRole("heading", { name: filename })).toBeVisible();
+}
+
+test("correct a low-confidence field, confirm, and see the change history", async ({ page }) => {
+  await signIn(page, "operator@northwind.example");
+  await uploadSet(page, "low-confidence-invoice.pdf");
+  await open(page, "low-confidence-invoice.pdf");
+  await expect(page.getByText("Simulated reading")).toBeVisible();
+  const confirmButton = page.getByRole("button", { name: "Confirm" });
+  await expect(confirmButton).toBeDisabled();
+
+  await page.getByRole("textbox", { name: "Buyer name" }).fill("Gulf Supplies");
+  await page.getByRole("checkbox", { name: "Checked: Total value" }).check();
+  await page.getByRole("button", { name: "Save", exact: true }).click();
+  await expect(confirmButton).toBeEnabled();
+  await confirmButton.click();
+  await expect(page.getByText("Confirmed", { exact: true })).toBeVisible();
+  await expect(page.getByRole("cell", { name: "Gulf Industrial Supplies LLC" })).toBeVisible();
+});
+
+test("an unreadable file can be entered by hand", async ({ page }) => {
+  const name = `scan-${Date.now()}.pdf`;
+  await signIn(page, "operator@northwind.example");
+  await page.goto("/documents");
+  await page
+    .getByLabel("Files")
+    .setInputFiles({ name, mimeType: "application/pdf", buffer: Buffer.from("%PDF-1.7\n") });
+  await page.getByRole("button", { name: "Upload" }).click();
+  await expect(page.getByRole("heading", { name: "Document set" })).toBeVisible();
+  await expect(page.getByRole("table").getByText("Failed", { exact: true })).toBeVisible();
+  await open(page, name);
+  await expect(page.getByText("only understands the sample files")).toBeVisible();
+
+  await page.getByRole("combobox", { name: "Document type" }).selectOption("packing_list");
+  await page.getByRole("button", { name: "Enter by hand" }).click();
+  await page.getByRole("textbox", { name: "Consignee name" }).fill("Typed By Hand");
+  await page.getByRole("button", { name: "Add package" }).click();
+  await page.getByRole("spinbutton", { name: "Package 1 count" }).fill("2");
+  await page.getByRole("spinbutton", { name: "Package 1 weight" }).fill("10");
+  await page.getByRole("combobox", { name: "Package 1 weight unit" }).selectOption("kg");
+  await page.getByRole("button", { name: "Save", exact: true }).click();
+  await page.getByRole("button", { name: "Confirm" }).click();
+  await expect(page.getByText("Confirmed", { exact: true })).toBeVisible();
+});
+
+test("a failed reading can be retried", async ({ page }) => {
+  await signIn(page, "operator@northwind.example");
+  await uploadSet(page, "always-fails.pdf");
+  await expect(page.getByText("Failed", { exact: true })).toBeVisible({ timeout: 20_000 });
+  await open(page, "always-fails.pdf");
+  await page.getByRole("button", { name: "Retry" }).click();
+  await expect(page.getByText(/^(Queued|Processing)$/)).toBeVisible();
+  await expect(page.getByText("Failed", { exact: true })).toBeVisible({ timeout: 20_000 });
+});
