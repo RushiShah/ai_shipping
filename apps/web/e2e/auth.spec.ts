@@ -1,0 +1,55 @@
+import { expect, test, type Page } from "@playwright/test";
+
+const PASSWORD = process.env.DEMO_PASSWORD ?? "DemoPass!2026";
+
+async function signIn(page: Page, email: string, password = PASSWORD) {
+  await page.goto("/login");
+  await page.getByLabel("Email").fill(email);
+  await page.getByLabel("Password").fill(password);
+  await page.getByRole("button", { name: "Sign in" }).click();
+}
+
+test("admin creates a user, sees it audited, and the user must change password", async ({
+  page,
+  browser,
+}) => {
+  const email = `e2e-${Date.now()}@northwind.example`;
+  await signIn(page, "org_admin@northwind.example");
+  await expect(page.getByText("Demo data")).toBeVisible();
+
+  await page.getByRole("link", { name: "Users" }).click();
+  await page.getByLabel("Email").fill(email);
+  await page.getByLabel("Full name").fill("End To End");
+  await page.getByRole("combobox", { name: "Role", exact: true }).selectOption({ label: "Shipment Operator" });
+  await page.getByRole("button", { name: "Add user" }).click();
+  const password = await page.getByTestId("temporary-password").innerText();
+  await expect(page.getByRole("cell", { name: email })).toBeVisible();
+
+  await page.getByRole("link", { name: "Audit log" }).click();
+  await expect(page.getByRole("cell", { name: "create membership" }).first()).toBeVisible();
+
+  const other = await (await browser.newContext()).newPage();
+  await signIn(other, email, password);
+  await expect(other.getByRole("heading", { name: "Change your password" })).toBeVisible();
+  await other.getByLabel("Current or temporary password").fill(password);
+  await other.getByLabel("New password", { exact: true }).fill("A-much-longer-pass");
+  await other.getByLabel("Repeat new password").fill("A-much-longer-pass");
+  await other.getByRole("button", { name: "Change password" }).click();
+  await expect(other.getByRole("heading", { name: "Overview" })).toBeVisible();
+});
+
+test("viewer sees no Administration and is refused the users page", async ({ page }) => {
+  await signIn(page, "viewer@northwind.example");
+  await expect(page.getByRole("heading", { name: "Overview" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Users" })).toHaveCount(0);
+  await page.goto("/admin/users");
+  await expect(page.getByText("You do not have access to this page.")).toBeVisible();
+});
+
+test("signing out ends the session", async ({ page }) => {
+  await signIn(page, "viewer@northwind.example");
+  await page.getByRole("button", { name: "Sign out" }).click();
+  await expect(page.getByRole("heading", { name: "Sign in" })).toBeVisible();
+  await page.goto("/");
+  await expect(page.getByRole("heading", { name: "Sign in" })).toBeVisible();
+});
