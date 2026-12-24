@@ -12,6 +12,10 @@ Migrations: `apps/api/migrations`. IDs are UUIDs; times are UTC.
 | `memberships`, `membership_projects` | A user's role and projects in an organization | tenant |
 | `projects` | Operational workspaces | tenant |
 | `audit_logs` | Who changed what, before and after | tenant, append-only |
+| `carriers`, `carrier_services` | Carriers and what they offer | tenant |
+| `shipments` | The shipment record; `version` guards concurrent edits | tenant |
+| `shipment_parties`, `_addresses`, `_items`, `_packages`, `_notes`, `_costs`, `_estimates` | Details of a shipment | tenant |
+| `shipment_status_history`, `shipment_events` | Lifecycle and timeline; events are unique per source and external ID | tenant |
 
 ## Tenant isolation
 

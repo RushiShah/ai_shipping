@@ -3,11 +3,12 @@
 A multi-tenant logistics operations platform. The full product is described in
 [requirements.md](requirements.md) and is built in releases.
 
-**What works today (release 1, foundation):** sign-in, multiple organizations, roles and
-permissions, projects, organization settings and an audit log.
+**What works today (release 1):** sign-in, multiple organizations, roles and permissions,
+projects and an audit log; carriers; shipments with a controlled lifecycle and timeline; a
+tracking simulator; the Control Tower dashboard with map and drill-down; CSV import and export.
 
-**Not built yet:** shipments, carriers, simulator, dashboard and CSV (next), then documents,
-tracking intelligence, costs and invoices, the AI Command Center and approvals.
+**Not built yet:** documents, delay-risk prediction, rate cards and freight invoices,
+exceptions, the AI Command Center and approvals.
 
 No external API keys are needed. All data is local demo data.
 
@@ -23,7 +24,7 @@ docker compose up -d --wait          # PostgreSQL on port 5433
 cd apps/api
 uv sync
 uv run alembic upgrade head          # create the tables
-uv run python -m app.demo.seed       # demo organizations and users
+uv run python -m app.demo.seed       # demo organizations, users, carriers, 500 shipments
 uv run uvicorn app.main:app --reload # API on port 8000
 ```
 
@@ -74,5 +75,6 @@ cd ../web && pnpm gen:api
 ## Documentation
 
 [Architecture](docs/SYSTEM_ARCHITECTURE.md) · [Database](docs/DATABASE_DESIGN.md) ·
+[API](docs/API_SPECIFICATION.md) · [Demo walkthrough](docs/DEMO_SCENARIOS.md) ·
 [Security and privacy](docs/SECURITY_AND_PRIVACY.md) · [Testing](docs/TESTING_STRATEGY.md) ·
 [Decisions](docs/ADR/)

@@ -17,7 +17,12 @@ Browser ── Next.js ── /api/* ──> FastAPI ──> PostgreSQL (row-lev
 |---|---|
 | `identity` | Sign-in, sessions, organizations, users, roles, projects |
 | `audit` | Append-only record of changes |
-| `demo` | Demo seed data |
+| `carriers` | Carriers and their services |
+| `shipments` | Shipment records, lifecycle rules, scope and filters |
+| `tracking` | The one ingestion path for events, whatever their source |
+| `dashboard` | Control Tower figures |
+| `importexport` | CSV import and export |
+| `demo` | Seed data, simulator and reset for demo organizations |
 | `db`, `errors`, `logging`, `pagination`, `config` | Shared plumbing |
 
 A module has a `router` (HTTP), `service` (rules and transactions), `repository` (queries),
@@ -33,6 +38,17 @@ A module has a `router` (HTTP), `service` (rules and transactions), `repository`
 
 Errors are always `{"error": {"code", "message"}}`. Every response carries
 `X-Correlation-ID`, which also appears in the JSON logs and audit rows.
+
+## Shipments
+
+Every shipment query starts from `shipments.repository.visible`, which applies organization,
+project scope and soft deletion. The list, dashboard and export share `apply_filters`, so
+their numbers agree.
+
+Status changes only happen through `tracking.service.ingest`. An event changes the status if
+the lifecycle allows the move and no newer event has already set it; otherwise it is kept on
+the timeline only. A person's manual change is checked against the lifecycle and then applied.
+Future carrier adapters translate their events into `tracking.schemas.EventIn`.
 
 ## Web (`apps/web/src`)
 
