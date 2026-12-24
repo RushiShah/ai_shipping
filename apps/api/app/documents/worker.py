@@ -1,4 +1,5 @@
-"""Reads queued documents. Run with `python -m app.documents.worker`.
+"""The background worker: reads queued documents and sweeps for delay risk.
+Run with `python -m app.documents.worker`.
 
 Connects as `logistics_worker`, which sees job ids across organizations and nothing else until
 it takes on the organization of one job. Rows are always locked document first, then job.
@@ -21,6 +22,7 @@ from app.documents import fields, files
 from app.documents.extraction import Extraction, MockExtractor, Unreadable
 from app.documents.models import Document, DocumentExtraction, DocumentJob
 from app.logging import JsonFormatter
+from app.risk.sweep import sweep_one
 
 MAX_ATTEMPTS = 3
 STALE = timedelta(minutes=5)
@@ -162,6 +164,18 @@ def process_one(now: datetime | None = None, extractor: Extractor | None = None)
     return True
 
 
+def run_once() -> bool:
+    """One document and one due risk sweep. Neither can stop the other. False when idle."""
+    busy = False
+    for job in (lambda: process_one(), lambda: sweep_one(WorkerSession)):
+        try:
+            busy = job() or busy
+        except Exception as error:
+            _log_failure("worker error", error)
+            time.sleep(5)
+    return busy
+
+
 def main() -> None:
     handler = logging.StreamHandler()
     handler.setFormatter(JsonFormatter())
@@ -170,12 +184,8 @@ def main() -> None:
     logger.setLevel(logging.INFO)
     log.info("worker ready")
     while True:
-        try:
-            if not process_one():
-                time.sleep(1)
-        except Exception as error:
-            _log_failure("worker error", error)
-            time.sleep(5)
+        if not run_once():
+            time.sleep(1)
 
 
 if __name__ == "__main__":
