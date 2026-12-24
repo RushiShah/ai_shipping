@@ -4,6 +4,7 @@ from sqlalchemy.orm import Session
 
 from app.audit import router as audit_router
 from app.carriers import router as carriers_router
+from app.dashboard import router as dashboard_router
 from app.db import get_db
 from app.demo import router as demo_router
 from app.errors import install_error_handlers
@@ -35,4 +36,5 @@ api.include_router(audit_router.router)
 api.include_router(carriers_router.router)
 api.include_router(shipments_router.router)
 api.include_router(demo_router.router)
+api.include_router(dashboard_router.router)
 app.include_router(api)

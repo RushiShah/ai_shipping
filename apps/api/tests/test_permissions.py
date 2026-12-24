@@ -57,6 +57,7 @@ ENDPOINTS = [
     ("put", f"/shipments/{X}/costs", {"costs": []}, "shipments:update"),
     ("post", "/demo/simulate", {"steps": 1}, "demo:execute"),
     ("post", "/demo/reset", None, "demo:execute"),
+    ("get", "/dashboard", None, "dashboard:view"),
 ]
 
 
