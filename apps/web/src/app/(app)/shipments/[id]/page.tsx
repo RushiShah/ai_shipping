@@ -7,6 +7,7 @@ import { CargoEditor } from "@/components/cargo-editor";
 import { RiskCard } from "@/components/risk-card";
 import { ShipmentTimeline } from "@/components/shipment-timeline";
 import { ShipmentDocuments } from "@/components/shipment-documents";
+import { ShipmentInvoices } from "@/components/shipment-invoices";
 import { ShipmentPrice } from "@/components/shipment-price";
 import { Field, selectClass, useAction } from "@/components/form";
 import { Require } from "@/components/require";
@@ -57,7 +58,7 @@ function Section({ title, children }: { title: string; children: React.ReactNode
 }
 
 function View({ shipment, reload }: { shipment: Shipment; reload: () => void }) {
-  const { can } = useSession();
+  const { can, me } = useSession();
   const router = useRouter();
   const { busy, run, status } = useAction();
   const base = `/shipments/${shipment.id}`;
@@ -245,6 +246,11 @@ function View({ shipment, reload }: { shipment: Shipment; reload: () => void }) 
         {can("documents:view") && (
           <Section title="Documents">
             <ShipmentDocuments id={shipment.id} />
+          </Section>
+        )}
+        {can("invoices:view") && me.all_projects && (
+          <Section title="Freight invoices">
+            <ShipmentInvoices id={shipment.id} />
           </Section>
         )}
       </div>

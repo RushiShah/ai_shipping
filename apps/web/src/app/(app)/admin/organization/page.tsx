@@ -35,6 +35,7 @@ function Settings() {
           name: form.get("name"),
           duplicate_tracking: form.get("duplicate_tracking"),
           carrier_priority: form.get("carrier_priority"),
+          freight_tolerance: form.get("freight_tolerance"),
           stale_hours: Object.fromEntries(MODES.map((m) => [m, Number(form.get(`stale_${m}`))])),
         },
       });
@@ -74,6 +75,17 @@ function Settings() {
           <option value="speed">Fastest transit</option>
           <option value="reliability">Best on-time record</option>
         </select>
+      </Field>
+      <Field label="Freight invoice tolerance (in the invoice's currency)">
+        <Input
+          name="freight_tolerance"
+          type="number"
+          min={0}
+          step="0.01"
+          defaultValue={organization.data.freight_tolerance}
+          disabled={!editable}
+          required
+        />
       </Field>
       <fieldset className="flex flex-col gap-2">
         <legend className="mb-1 text-sm font-medium">

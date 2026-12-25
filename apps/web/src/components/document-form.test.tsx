@@ -65,4 +65,19 @@ describe("DocumentForm", () => {
     const field = screen.getByRole<HTMLInputElement>("textbox", { name: "Invoice number" });
     expect(field.disabled).toBe(true);
   });
+
+  it("offers a freight charge the invoice's shipment sections", () => {
+    show(
+      doc({
+        doc_type: "freight_invoice",
+        data: {
+          shipments: [{ id: "s1", tracking_number: "NTC1" }],
+          charges: [{ id: "c1", shipment: "s1", name: "Freight", amount: "1", kind: "freight" }],
+        },
+      }),
+    );
+    const select = screen.getByRole<HTMLSelectElement>("combobox", { name: "Charge 1 shipment" });
+    expect([...select.options].map((o) => o.text)).toEqual(["None", "Shipment 1 (NTC1)"]);
+    expect(select.value).toBe("s1");
+  });
 });

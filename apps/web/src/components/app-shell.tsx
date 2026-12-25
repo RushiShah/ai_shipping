@@ -4,7 +4,8 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import type { Me } from "@/lib/me";
 
-type Item = { href: string; label: string; permission?: string };
+// `everywhere`: only for members with access to all projects.
+type Item = { href: string; label: string; permission?: string; everywhere?: boolean };
 
 const SECTIONS: { title: string; items: Item[] }[] = [
   {
@@ -14,6 +15,12 @@ const SECTIONS: { title: string; items: Item[] }[] = [
       { href: "/shipments", label: "Shipments", permission: "shipments:view" },
       { href: "/risk", label: "Delay risk", permission: "shipments:view" },
       { href: "/documents", label: "Documents", permission: "documents:view" },
+      {
+        href: "/invoices",
+        label: "Freight invoices",
+        permission: "invoices:view",
+        everywhere: true,
+      },
       { href: "/carriers", label: "Carriers", permission: "carriers:view" },
       { href: "/carriers/performance", label: "Carrier performance", permission: "carriers:view" },
       { href: "/carriers/compare", label: "Compare carriers", permission: "carriers:view" },
@@ -66,7 +73,7 @@ export function AppShell({
               <p className="mb-1 text-xs uppercase text-muted-foreground">{section.title}</p>
               <ul className="flex flex-wrap gap-1 md:flex-col">
                 {section.items
-                  .filter((item) => can(item.permission))
+                  .filter((item) => can(item.permission) && (!item.everywhere || me.all_projects))
                   .map((item) => (
                     <li key={item.href}>
                       <Link

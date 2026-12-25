@@ -9,6 +9,7 @@ const me: Me = {
   organizations: [{ id: "o", name: "Northwind" }],
   organization: { id: "o", name: "Northwind" },
   permissions: ["shipments:view"],
+  all_projects: true,
   is_demo: false,
   csrf_token: "c",
 };
@@ -71,5 +72,14 @@ describe("redirectFor", () => {
 
   it("lets a complete session through", () => {
     expect(redirectFor(me)).toBeNull();
+  });
+
+  it("offers freight invoices only to members with access to all projects", () => {
+    const finance = { ...me, permissions: ["invoices:view"] };
+    shell(finance);
+    expect(screen.getByRole("link", { name: "Freight invoices" })).toBeDefined();
+    cleanup();
+    shell({ ...finance, all_projects: false });
+    expect(screen.queryByRole("link", { name: "Freight invoices" })).toBeNull();
   });
 });

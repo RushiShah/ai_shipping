@@ -6,8 +6,10 @@ export type FieldDef = {
   type?: "date" | "number";
   step?: string;
   options?: string[];
+  /** Choose one of the rows of this group, such as the shipment a charge is for. */
+  optionsFrom?: "shipments";
 };
-export type RowsDef = { name: "items" | "packages"; title: string; one: string; fields: FieldDef[] };
+export type RowsDef = { name: "items" | "packages" | "shipments" | "charges"; title: string; one: string; fields: FieldDef[] };
 export type TypeDef = { fields: FieldDef[]; rows: RowsDef[] };
 
 const money = { type: "number", step: "0.01" } as const;
@@ -45,6 +47,40 @@ export const DOCUMENT_FIELDS: Record<string, TypeDef> = {
           { name: "quantity", label: "quantity", ...whole },
           { name: "unit_price", label: "unit price", ...money },
           text("country_of_origin", "country of origin"),
+        ],
+      },
+    ],
+  },
+  freight_invoice: {
+    fields: [
+      text("invoice_number", "Invoice number"),
+      { name: "invoice_date", label: "Invoice date", type: "date" },
+      text("carrier_name", "Carrier name"),
+      text("currency", "Currency (3 letters)"),
+      { name: "tax", label: "Tax", ...money },
+      { name: "total", label: "Total", ...money },
+    ],
+    rows: [
+      {
+        name: "shipments",
+        title: "Shipments billed",
+        one: "Shipment",
+        fields: [
+          text("tracking_number", "tracking number"),
+          text("reference", "our reference"),
+          { name: "billed_weight", label: "billed weight", ...measure },
+          { name: "weight_unit", label: "weight unit", options: ["kg", "lb"] },
+        ],
+      },
+      {
+        name: "charges",
+        title: "Charges",
+        one: "Charge",
+        fields: [
+          { name: "shipment", label: "shipment", optionsFrom: "shipments" },
+          text("name", "name"),
+          { name: "amount", label: "amount", ...money },
+          { name: "kind", label: "kind", options: ["freight", "surcharge"] },
         ],
       },
     ],

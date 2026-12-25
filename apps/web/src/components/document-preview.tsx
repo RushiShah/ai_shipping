@@ -2,12 +2,14 @@ export function DocumentPreview({
   id,
   filename,
   contentType,
+  base = "/documents",
 }: {
   id: string;
   filename: string;
   contentType: string;
+  base?: string;
 }) {
-  const url = `/api/v1/documents/${id}/file`;
+  const url = `/api/v1${base}/${id}/file`;
   return (
     <div className="flex flex-col gap-2">
       <a href={url} target="_blank" rel="noreferrer" className="self-start text-sm underline">

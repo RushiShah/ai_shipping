@@ -16,16 +16,31 @@ type Data = Record<string, Value | Row[]>;
 
 let added = 0;
 
+/** The parts of a read file the form works on, whichever screen it came from. */
+type Readable = Pick<
+  Schemas["DocumentDetail"],
+  "id" | "version" | "status" | "data" | "confidence" | "pages" | "checked" | "missing" | "unchecked"
+> & { doc_type?: string | null };
+
 export function DocumentForm({
   document: doc,
   canEdit,
   onSaved,
+  base = "/documents",
+  docType,
+  confirmBody = {},
 }: {
-  document: Schemas["DocumentDetail"];
+  document: Readable;
   canEdit: boolean;
   onSaved: () => void;
+  /** Where the file's actions live. */
+  base?: string;
+  /** For a screen whose files are all of one type. */
+  docType?: string;
+  /** Sent along when confirming. */
+  confirmBody?: object;
 }) {
-  const type = doc.doc_type as string;
+  const type = docType ?? (doc.doc_type as string);
   const def = DOCUMENT_FIELDS[type];
   const [data, setData] = useState(doc.data as Data);
   const [checked, setChecked] = useState(doc.checked);
@@ -43,7 +58,7 @@ export function DocumentForm({
   };
   const post = (path: string, method: "PATCH" | "POST", body: object, done: string) =>
     run(async () => {
-      await api(`/documents/${doc.id}${path}`, {
+      await api(`${base}/${doc.id}${path}`, {
         method,
         body: { version: doc.version, ...body },
       });
@@ -88,6 +103,16 @@ export function DocumentForm({
     );
   }
 
+  /** A select's choices: the fixed list, or the rows of another group as they are now. */
+  function choices(field: FieldDef): [string, string][] {
+    if (!field.optionsFrom) return (field.options ?? []).map((o) => [o, o]);
+    const rows = (data[field.optionsFrom] as Row[] | undefined) ?? [];
+    return rows.map((row, i) => {
+      const named = row.tracking_number ?? row.reference;
+      return [row.id, `Shipment ${i + 1}${named ? ` (${named})` : ""}`];
+    });
+  }
+
   function control(
     field: FieldDef,
     title: string,
@@ -107,12 +132,12 @@ export function DocumentForm({
         <label htmlFor={id} className="font-medium">
           {title}
         </label>
-        {field.options ? (
+        {field.options || field.optionsFrom ? (
           <select {...common} className={selectClass} onChange={(e) => set(e.target.value)}>
             <option value="">None</option>
-            {field.options.map((o) => (
-              <option key={o} value={o}>
-                {o}
+            {choices(field).map(([value, text]) => (
+              <option key={value} value={value}>
+                {text}
               </option>
             ))}
           </select>
@@ -205,7 +230,7 @@ export function DocumentForm({
             <Button
               type="button"
               disabled={busy || dirty || outstanding > 0}
-              onClick={() => void post("/confirm", "POST", {}, "Confirmed")}
+              onClick={() => void post("/confirm", "POST", confirmBody, "Confirmed")}
             >
               Confirm
             </Button>
