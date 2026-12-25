@@ -6,7 +6,7 @@ from app.identity.deps import Context, require
 from app.operations import approvals, service
 from app.operations.schemas import (
     ActionIn,
-    ActionOut,
+    ActionRequestOut,
     ActionStatus,
     CaseDetail,
     CaseIn,
@@ -81,7 +81,7 @@ def list_actions(
     status: ActionStatus | None = None,
     context: Context = Depends(require("approvals:view")),
     params: PageParams = Depends(page_params),
-) -> Page[ActionOut]:
+) -> Page[ActionRequestOut]:
     return approvals.listing(context, status, params)
 
 
@@ -89,7 +89,7 @@ def list_actions(
 @actions_router.post("", status_code=201)
 def request_action(
     body: ActionIn, response: Response, context: Context = Depends(require("approvals:view"))
-) -> ActionOut | PreviewOut:
+) -> ActionRequestOut | PreviewOut:
     out = approvals.request(context, body)
     if isinstance(out, PreviewOut):
         response.status_code = 200
@@ -101,12 +101,12 @@ def decide_action(
     action_id: UUID,
     body: DecisionIn,
     context: Context = Depends(require("approvals:decide")),
-) -> ActionOut:
+) -> ActionRequestOut:
     return approvals.decide(context, action_id, body)
 
 
 @actions_router.post("/{action_id}/cancel")
 def cancel_action(
     action_id: UUID, context: Context = Depends(require("approvals:view"))
-) -> ActionOut:
+) -> ActionRequestOut:
     return approvals.cancel(context, action_id)

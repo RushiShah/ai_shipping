@@ -16,7 +16,7 @@ from app.identity.deps import Context
 from app.identity.models import User
 from app.operations.actions import ACTIONS, Action
 from app.operations.models import ActionRequest
-from app.operations.schemas import ActionIn, ActionOut, DecisionIn, PreviewOut
+from app.operations.schemas import ActionIn, ActionRequestOut, DecisionIn, PreviewOut
 from app.pagination import Page, PageParams, paginate
 
 log = logging.getLogger("app.approvals")
@@ -33,7 +33,7 @@ def _args(action: Action, values: dict):
         raise AppError(422, "validation_error", f"{where}: {first['msg']}") from None
 
 
-def request(context: Context, body: ActionIn) -> ActionOut | PreviewOut:
+def request(context: Context, body: ActionIn) -> ActionRequestOut | PreviewOut:
     action = ACTIONS[body.action]
     if action.request_permission not in context.permissions:
         raise AppError(403, "forbidden", "You do not have permission to ask for this")
@@ -102,11 +102,11 @@ def _may_decide(context: Context, row: ActionRequest) -> bool:
     )
 
 
-def _out(context: Context, rows: list[ActionRequest]) -> list[ActionOut]:
+def _out(context: Context, rows: list[ActionRequest]) -> list[ActionRequestOut]:
     ids = [i for r in rows for i in (r.requested_by, r.decided_by) if i]
     names = dict(context.db.execute(select(User.id, User.full_name).where(User.id.in_(ids))).all())
     return [
-        ActionOut(
+        ActionRequestOut(
             id=r.id,
             action=r.action,
             label=ACTIONS[r.action].label,
@@ -132,14 +132,14 @@ def _out(context: Context, rows: list[ActionRequest]) -> list[ActionOut]:
     ]
 
 
-def listing(context: Context, status: str | None, params: PageParams) -> Page[ActionOut]:
+def listing(context: Context, status: str | None, params: PageParams) -> Page[ActionRequestOut]:
     _expire(context)
     statement = _visible(context)
     if status:
         statement = statement.where(ActionRequest.status == status)
     statement = statement.order_by(ActionRequest.requested_at.desc(), ActionRequest.id)
     rows, total = paginate(context.db, statement, params)
-    page: Page[ActionOut] = Page(
+    page: Page[ActionRequestOut] = Page(
         items=_out(context, [row for (row,) in rows]),
         total=total,
         page=params.page,
@@ -166,7 +166,7 @@ def _pending(context: Context, action_id: UUID) -> ActionRequest:
     return row
 
 
-def cancel(context: Context, action_id: UUID) -> ActionOut:
+def cancel(context: Context, action_id: UUID) -> ActionRequestOut:
     row = _pending(context, action_id)
     if row.requested_by != context.user.id and "approvals:decide" not in context.permissions:
         raise AppError(403, "forbidden", "Only the requester or an approver can cancel it")
@@ -214,7 +214,7 @@ def _execute(context: Context, row: ActionRequest) -> None:
         row.executed_at = datetime.now(UTC)
 
 
-def decide(context: Context, action_id: UUID, body: DecisionIn) -> ActionOut:
+def decide(context: Context, action_id: UUID, body: DecisionIn) -> ActionRequestOut:
     row = _pending(context, action_id)
     if row.requested_by == context.user.id:
         raise AppError(403, "same_person", "Someone else must decide on your request")

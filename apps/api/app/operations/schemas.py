@@ -62,7 +62,7 @@ class CaseOut(Schema):
     document_set_id: UUID | None
 
 
-class EventOut(Schema):
+class CaseEventOut(Schema):
     kind: str
     text: str
     by: str | None
@@ -76,7 +76,7 @@ class CaseDetail(CaseOut):
     resolved_at: datetime | None
     hours_to_resolve: float | None
     version: int
-    history: list[EventOut]
+    history: list[CaseEventOut]
 
 
 class Recommendation(Schema):
@@ -125,7 +125,7 @@ class PreviewOut(Schema):
     preview: list[str]
 
 
-class ActionOut(Schema):
+class ActionRequestOut(Schema):
     id: UUID
     action: str
     label: str

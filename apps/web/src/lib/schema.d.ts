@@ -1402,6 +1402,81 @@ export interface components {
              */
             dry_run: boolean;
         };
+        /** ActionOut */
+        ActionOut: {
+            /** Action */
+            action: string;
+            /** By */
+            by: string | null;
+            /** Note */
+            note: string | null;
+            /**
+             * At
+             * Format: date-time
+             */
+            at: string;
+        };
+        /** ActionRequestOut */
+        ActionRequestOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Action */
+            action: string;
+            /** Label */
+            label: string;
+            /**
+             * Subject Id
+             * Format: uuid
+             */
+            subject_id: string;
+            /**
+             * Subject Type
+             * @enum {string}
+             */
+            subject_type: "shipment" | "exception" | "invoice";
+            /** Subject Label */
+            subject_label: string;
+            /** Preview */
+            preview: string[];
+            /** Reason */
+            reason: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "pending" | "rejected" | "expired" | "cancelled" | "executed" | "failed";
+            /** Requested By */
+            requested_by: string | null;
+            /**
+             * Requested At
+             * Format: date-time
+             */
+            requested_at: string;
+            /**
+             * Expires At
+             * Format: date-time
+             */
+            expires_at: string;
+            /** Decided By */
+            decided_by: string | null;
+            /** Decision Note */
+            decision_note: string;
+            /** Executed At */
+            executed_at: string | null;
+            /** Result */
+            result: {
+                [key: string]: unknown;
+            } | null;
+            /** Error */
+            error: string | null;
+            /** Can Decide */
+            can_decide: boolean;
+            /** Can Cancel */
+            can_cancel: boolean;
+        };
         /** AddressIn */
         AddressIn: {
             /**
@@ -1733,7 +1808,21 @@ export interface components {
             /** Version */
             version: number;
             /** History */
-            history: components["schemas"]["app__operations__schemas__EventOut"][];
+            history: components["schemas"]["CaseEventOut"][];
+        };
+        /** CaseEventOut */
+        CaseEventOut: {
+            /** Kind */
+            kind: string;
+            /** Text */
+            text: string;
+            /** By */
+            by: string | null;
+            /**
+             * At
+             * Format: date-time
+             */
+            at: string;
         };
         /** CaseIn */
         CaseIn: {
@@ -2197,6 +2286,36 @@ export interface components {
              */
             set_at: string;
         };
+        /** EventOut */
+        EventOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Event Time
+             * Format: date-time
+             */
+            event_time: string;
+            /**
+             * Received At
+             * Format: date-time
+             */
+            received_at: string;
+            /** Code */
+            code: string;
+            /** Description */
+            description: string;
+            /** City */
+            city: string;
+            /** Country */
+            country: string;
+            /** Source */
+            source: string;
+            /** Applied */
+            applied: boolean;
+        };
         /** FactorOut */
         FactorOut: {
             /** Code */
@@ -2397,7 +2516,7 @@ export interface components {
              * Actions
              * @default []
              */
-            actions: components["schemas"]["app__invoices__schemas__ActionOut"][];
+            actions: components["schemas"]["ActionOut"][];
             /**
              * Can Decide
              * @default false
@@ -2799,10 +2918,10 @@ export interface components {
             /** Dimension Unit */
             dimension_unit?: ("cm" | "in") | null;
         };
-        /** Page[ActionOut] */
-        Page_ActionOut_: {
+        /** Page[ActionRequestOut] */
+        Page_ActionRequestOut_: {
             /** Items */
-            items: components["schemas"]["app__operations__schemas__ActionOut"][];
+            items: components["schemas"]["ActionRequestOut"][];
             /** Total */
             total: number;
             /** Page */
@@ -3531,7 +3650,7 @@ export interface components {
             /** Estimates */
             estimates: components["schemas"]["EstimateOut"][];
             /** Events */
-            events: components["schemas"]["app__shipments__schemas__EventOut"][];
+            events: components["schemas"]["EventOut"][];
             /** History */
             history: components["schemas"]["HistoryOut"][];
             /** Allowed Transitions */
@@ -3988,125 +4107,6 @@ export interface components {
         VersionIn: {
             /** Version */
             version: number;
-        };
-        /** ActionOut */
-        app__invoices__schemas__ActionOut: {
-            /** Action */
-            action: string;
-            /** By */
-            by: string | null;
-            /** Note */
-            note: string | null;
-            /**
-             * At
-             * Format: date-time
-             */
-            at: string;
-        };
-        /** ActionOut */
-        app__operations__schemas__ActionOut: {
-            /**
-             * Id
-             * Format: uuid
-             */
-            id: string;
-            /** Action */
-            action: string;
-            /** Label */
-            label: string;
-            /**
-             * Subject Id
-             * Format: uuid
-             */
-            subject_id: string;
-            /**
-             * Subject Type
-             * @enum {string}
-             */
-            subject_type: "shipment" | "exception" | "invoice";
-            /** Subject Label */
-            subject_label: string;
-            /** Preview */
-            preview: string[];
-            /** Reason */
-            reason: string;
-            /**
-             * Status
-             * @enum {string}
-             */
-            status: "pending" | "rejected" | "expired" | "cancelled" | "executed" | "failed";
-            /** Requested By */
-            requested_by: string | null;
-            /**
-             * Requested At
-             * Format: date-time
-             */
-            requested_at: string;
-            /**
-             * Expires At
-             * Format: date-time
-             */
-            expires_at: string;
-            /** Decided By */
-            decided_by: string | null;
-            /** Decision Note */
-            decision_note: string;
-            /** Executed At */
-            executed_at: string | null;
-            /** Result */
-            result: {
-                [key: string]: unknown;
-            } | null;
-            /** Error */
-            error: string | null;
-            /** Can Decide */
-            can_decide: boolean;
-            /** Can Cancel */
-            can_cancel: boolean;
-        };
-        /** EventOut */
-        app__operations__schemas__EventOut: {
-            /** Kind */
-            kind: string;
-            /** Text */
-            text: string;
-            /** By */
-            by: string | null;
-            /**
-             * At
-             * Format: date-time
-             */
-            at: string;
-        };
-        /** EventOut */
-        app__shipments__schemas__EventOut: {
-            /**
-             * Id
-             * Format: uuid
-             */
-            id: string;
-            /**
-             * Event Time
-             * Format: date-time
-             */
-            event_time: string;
-            /**
-             * Received At
-             * Format: date-time
-             */
-            received_at: string;
-            /** Code */
-            code: string;
-            /** Description */
-            description: string;
-            /** City */
-            city: string;
-            /** Country */
-            country: string;
-            /** Source */
-            source: string;
-            /** Applied */
-            applied: boolean;
         };
     };
     responses: never;
@@ -7307,7 +7307,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Page_ActionOut_"];
+                    "application/json": components["schemas"]["Page_ActionRequestOut_"];
                 };
             };
             /** @description Validation Error */
@@ -7340,7 +7340,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["app__operations__schemas__ActionOut"] | components["schemas"]["PreviewOut"];
+                    "application/json": components["schemas"]["ActionRequestOut"] | components["schemas"]["PreviewOut"];
                 };
             };
             /** @description Validation Error */
@@ -7375,7 +7375,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["app__operations__schemas__ActionOut"];
+                    "application/json": components["schemas"]["ActionRequestOut"];
                 };
             };
             /** @description Validation Error */
@@ -7406,7 +7406,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["app__operations__schemas__ActionOut"];
+                    "application/json": components["schemas"]["ActionRequestOut"];
                 };
             };
             /** @description Validation Error */

@@ -16,10 +16,10 @@ from app.operations import detection
 from app.operations.models import ExceptionEvent, ShipmentException
 from app.operations.schemas import (
     CaseDetail,
+    CaseEventOut,
     CaseIn,
     CaseOut,
     CaseUpdateIn,
-    EventOut,
     InvestigationOut,
     Recommendation,
     Ref,
@@ -153,7 +153,7 @@ def detail(context: Context, case_id: UUID) -> CaseDetail:
         hours_to_resolve=hours,
         version=case.version,
         history=[
-            EventOut(
+            CaseEventOut(
                 kind=e.kind,
                 text=e.text,
                 by=names.get(e.user_id) if e.user_id else "System",
