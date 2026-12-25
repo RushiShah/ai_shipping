@@ -19,7 +19,7 @@ from sqlalchemy.orm import Session, sessionmaker
 from app import all_models  # noqa: F401
 from app.config import settings
 from app.db import set_context
-from app.documents import fields, files
+from app.documents import fields, files, samples
 from app.documents.extraction import Extraction, MockExtractor, Unreadable
 from app.documents.models import Document, DocumentExtraction, DocumentJob
 from app.logging import JsonFormatter
@@ -29,6 +29,8 @@ MAX_ATTEMPTS = 3
 ERROR_PAUSE = 5.0
 STALE = timedelta(minutes=5)
 GAVE_UP = f"Reading failed after {MAX_ATTEMPTS} attempts. You can retry or enter it by hand"
+NOT_FREIGHT = "This file is not a freight invoice. Upload it under Documents"
+IS_FREIGHT = "This is a freight invoice. Upload it under Freight invoices"
 
 # Database errors must not carry the values being saved into the logs.
 engine = create_engine(settings.worker_database_url, pool_pre_ping=True, hide_parameters=True)
@@ -99,6 +101,11 @@ def _save(claimed: DocumentJob, result: Extraction) -> None:
         if held is None:
             return  # deleted, or a newer attempt took over
         document, job = held
+        # A freight invoice has its own screens; the file cannot change sides.
+        if (document.set_id is None) != (result.doc_type == samples.FREIGHT):
+            _fail(db, document, job, NOT_FREIGHT if document.set_id is None else IS_FREIGHT)
+            db.commit()
+            return
         data = fields.clean(result.doc_type, result.data)
         db.add(
             DocumentExtraction(

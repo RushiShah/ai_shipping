@@ -38,7 +38,7 @@ def state(ctx) -> Document:
 
 
 def test_committed_samples_match_the_generator():
-    assert len(samples.SAMPLES) == 8
+    assert len(samples.SAMPLES) == 10
     for name in samples.SAMPLES:
         assert (SAMPLES_ON_DISK / name).read_bytes() == samples.build(name), name
     assert len({samples.build(n) for n in samples.SAMPLES}) == 8

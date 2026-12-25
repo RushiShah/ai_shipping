@@ -1,0 +1,49 @@
+%PDF-1.4
+1 0 obj
+<< /Type /Catalog /Pages 2 0 R >>
+endobj
+2 0 obj
+<< /Type /Pages /Kids [3 0 R] /Count 1 >>
+endobj
+3 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 4 0 R >> >> /Contents 5 0 R >>
+endobj
+4 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>
+endobj
+5 0 obj
+<< /Length 636 >>
+stream
+BT /F1 9 Tf 14 TL 40 800 Td
+(SAMPLE DOCUMENT \(freight-invoice-problems.pdf\)) '
+() '
+(invoice number: NTC-2002) '
+(invoice date: 2026-03-10) '
+(carrier name: Northwind Test Carrier) '
+(currency: USD) '
+(tax: 0.00) '
+(total: 800.00) '
+(shipments:) '
+(  tracking_number NTC000000002, billed_weight 120, weight_unit kg) '
+(charges:) '
+(  shipment s1, name Freight, amount 600.00, kind freight) '
+(  shipment s1, name Fuel, amount 50.00, kind surcharge) '
+(  shipment s1, name Congestion, amount 40.00, kind surcharge) '
+(  shipment s1, name Remote area, amount 25.00, kind surcharge) '
+(  name Handling, amount 15.00, kind surcharge) '
+ET
+endstream
+endobj
+xref
+0 6
+0000000000 65535 f 
+0000000009 00000 n 
+0000000058 00000 n 
+0000000115 00000 n 
+0000000241 00000 n 
+0000000311 00000 n 
+trailer
+<< /Size 6 /Root 1 0 R >>
+startxref
+998
+%%EOF

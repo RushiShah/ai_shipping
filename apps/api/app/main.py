@@ -12,6 +12,7 @@ from app.documents import router as documents_router
 from app.errors import install_error_handlers
 from app.identity import admin_router, auth_router
 from app.importexport import router as csv_router
+from app.invoices import router as invoices_router
 from app.limits import BodyLimit
 from app.logging import install_logging
 from app.performance import router as performance_router
@@ -23,7 +24,8 @@ app = FastAPI(title="Logistics Intelligence API", version="0.1.0")
 install_error_handlers(app)
 install_logging(app)
 # Room for the multipart wrapping around a file of exactly the maximum size.
-app.add_middleware(BodyLimit, path="/api/v1/documents", max_bytes=files.MAX_BYTES + 64 * 1024)
+for upload_path in ("/api/v1/documents", "/api/v1/freight-invoices"):
+    app.add_middleware(BodyLimit, path=upload_path, max_bytes=files.MAX_BYTES + 64 * 1024)
 
 api = APIRouter(prefix="/api/v1")
 
@@ -50,6 +52,7 @@ api.include_router(csv_router.router)  # before /shipments/{id}
 api.include_router(shipments_router.router)
 api.include_router(documents_router.router)
 api.include_router(sets_router.router)
+api.include_router(invoices_router.router)
 api.include_router(demo_router.router)
 api.include_router(dashboard_router.router)
 api.include_router(risk_router.router)

@@ -1,5 +1,7 @@
 """Documents and sets. Every query starts from `visible_sets`, so scope cannot be forgotten."""
 
+from collections.abc import Iterator
+from contextlib import contextmanager
 from datetime import UTC, datetime
 from hashlib import sha256
 from uuid import UUID
@@ -136,31 +138,36 @@ def _attention(context: Context, document: Document) -> tuple[list[str], list[st
     )
 
 
-def detail(context: Context, document_id: UUID) -> DocumentDetail:
-    db = context.db
-    db.flush()
-    document = load(context, document_id)
-    project_id = load_set(context, set_of(document)).project_id
+def read_parts(context: Context, document: Document) -> dict:
+    """What was read, what still needs attention and what people changed."""
     _, confidence, pages = _reading(context, document)
     missing, unchecked = _attention(context, document)
-    changes = db.execute(
+    changes = context.db.execute(
         select(DocumentChange, User.full_name)
         .outerjoin(User, User.id == DocumentChange.changed_by)
         .where(DocumentChange.document_id == document.id)
         .order_by(DocumentChange.changed_at, DocumentChange.path)
     ).all()
-    return DocumentDetail(
-        **summary(document, project_id).model_dump(),
-        data=document.data,
-        confidence=confidence,
-        pages=pages,
-        checked=document.checked,
-        missing=missing,
-        unchecked=unchecked,
-        changes=[
+    return {
+        "data": document.data,
+        "confidence": confidence,
+        "pages": pages,
+        "checked": document.checked,
+        "missing": missing,
+        "unchecked": unchecked,
+        "changes": [
             ChangeOut(path=c.path, old=c.old, new=c.new, by=name, at=c.changed_at)
             for c, name in changes
         ],
+    }
+
+
+def detail(context: Context, document_id: UUID) -> DocumentDetail:
+    context.db.flush()
+    document = load(context, document_id)
+    project_id = load_set(context, set_of(document)).project_id
+    return DocumentDetail(
+        **summary(document, project_id).model_dump(), **read_parts(context, document)
     )
 
 
@@ -236,19 +243,26 @@ def _unconfirm(document: Document) -> None:
 
 def edit(context: Context, document_id: UUID, body: EditIn) -> DocumentDetail:
     document = _lock(context, document_id, body.version)
+    if not apply_edit(context, document, body):
+        return detail(context, document_id)
+    return _finish(context, document)
+
+
+def apply_edit(context: Context, document: Document, body: EditIn) -> bool:
+    """Correct the read values of a locked document. False if nothing changed."""
     _require_status(document, "needs_review", "confirmed")
     assert document.doc_type is not None and document.data is not None
     data = _validated(document.doc_type, body.data)
     changed = _differences(document.doc_type, document.data, data)
     checked = sorted(set(body.checked))
     if not changed and checked == document.checked:
-        return detail(context, document_id)
+        return False
     for path, old, new in changed:
         _record(context, document, path, old, new)
     document.data, document.checked = data, checked
     _unconfirm(document)
     audit.log(context, "correct", "document", document.id, after={"changed": len(changed)})
-    return _finish(context, document)
+    return True
 
 
 def confirm(context: Context, document_id: UUID, version: int) -> DocumentDetail:
@@ -356,12 +370,17 @@ def change_type(context: Context, document_id: UUID, body: TypeIn) -> DocumentDe
 
 def retry(context: Context, document_id: UUID, version: int) -> DocumentDetail:
     document = _lock(context, document_id, version)
+    requeue(context, document)
+    return _finish(context, document)
+
+
+def requeue(context: Context, document: Document) -> None:
+    """Have a failed file read again."""
     _require_status(document, "failed")
     context.db.execute(delete(DocumentJob).where(DocumentJob.document_id == document.id))
     context.db.add(DocumentJob(organization_id=context.org_id, document_id=document.id))
     document.status, document.error = "queued", None
     audit.log(context, "retry", "document", document.id)
-    return _finish(context, document)
 
 
 def _require_unlinked(context: Context, document_set: DocumentSet) -> None:
@@ -433,16 +452,9 @@ def upload(
     set_id: UUID | None,
 ) -> UploadOut:
     db = context.db
-    if len(content) > files.MAX_BYTES:
-        raise AppError(413, "file_too_large", "Files can be at most 10 MB")
-    name = files.safe_name(filename)
-    content_type = files.sniff(content, name)
+    name, content_type = check_file(filename, content)
     document_set = _set_for_upload(context, project_id, set_id)
-    if not files.scan(content):
-        db.rollback()  # no set, no file: only the record of the attempt
-        audit.log(context, "reject", "document", None, after={"filename": name})
-        db.commit()
-        raise AppError(422, "file_rejected", "This file failed the malware check")
+    scan_file(context, name, content)
     digest = sha256(content).hexdigest()
     duplicate = db.scalar(
         select(
@@ -454,34 +466,58 @@ def upload(
             )
         )
     )
-    key = files.save(context.org_id, content)
-    try:
-        document = Document(
-            organization_id=context.org_id,
-            set_id=document_set.id,
-            filename=name,
-            content_type=content_type,
-            size_bytes=len(content),
-            sha256=digest,
-            storage_key=key,
-            uploaded_by=context.user.id,
-        )
-        db.add(document)
-        db.flush()
-        db.add(DocumentJob(organization_id=context.org_id, document_id=document.id))
-        audit.log(context, "upload", "document", document.id, after={"filename": name})
-        db.flush()
-        db.refresh(document)
+    document = Document(
+        organization_id=context.org_id,
+        set_id=document_set.id,
+        filename=name,
+        content_type=content_type,
+        size_bytes=len(content),
+        sha256=digest,
+        uploaded_by=context.user.id,
+    )
+    with stored(context, document, content):
         out = UploadOut(
             document=summary(document, document_set.project_id),
             set_id=document_set.id,
             duplicate=bool(duplicate),
         )
+    return out
+
+
+def check_file(filename: str, content: bytes) -> tuple[str, str]:
+    """The safe name and type of a file we will take."""
+    if len(content) > files.MAX_BYTES:
+        raise AppError(413, "file_too_large", "Files can be at most 10 MB")
+    name = files.safe_name(filename)
+    return name, files.sniff(content, name)
+
+
+def scan_file(context: Context, name: str, content: bytes) -> None:
+    if not files.scan(content):
+        context.db.rollback()  # no set, no file: only the record of the attempt
+        audit.log(context, "reject", "document", None, after={"filename": name})
+        context.db.commit()
+        raise AppError(422, "file_rejected", "This file failed the malware check")
+
+
+@contextmanager
+def stored(context: Context, document: Document, content: bytes) -> Iterator[None]:
+    """Save the file and its row and queue the reading; commits when the block succeeds."""
+    db = context.db
+    key = files.save(context.org_id, content)
+    try:
+        document.storage_key = key
+        db.add(document)
+        db.flush()
+        db.add(DocumentJob(organization_id=context.org_id, document_id=document.id))
+        audit.log(context, "upload", "document", document.id, after={"filename": document.filename})
+        db.flush()
+        db.refresh(document)
+        yield
         db.commit()
     except Exception:
         files.remove(key)
         raise
-    return out
 
 
 def file_of(context: Context, document_id: UUID) -> tuple[Document, bytes]:

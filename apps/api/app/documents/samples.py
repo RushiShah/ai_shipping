@@ -8,6 +8,10 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 INVOICE, PACKING = "commercial_invoice", "packing_list"
+FREIGHT = "freight_invoice"
+
+# The invented carrier whose invoices the demo checks.
+CARRIER = "Northwind Test Carrier"
 
 
 @dataclass(frozen=True)
@@ -89,6 +93,28 @@ def _packing(number: str, reference: str, pumps: int, kits: int, gross: str) -> 
     }
 
 
+def charge(row: str, section: str | None, name: str, amount: str) -> dict:
+    kind = "freight" if name == "Freight" else "surcharge"
+    return {"id": row, "shipment": section, "name": name, "amount": amount, "kind": kind}
+
+
+def billed_shipment(row: str, tracking: str, weight: str) -> dict:
+    return {"id": row, "tracking_number": tracking, "billed_weight": weight, "weight_unit": "kg"}
+
+
+def freight_invoice(number: str, shipments: list, charges: list, *, tax: str, total: str) -> dict:
+    return {
+        "invoice_number": number,
+        "invoice_date": "2026-03-10",
+        "carrier_name": CARRIER,
+        "currency": "USD",
+        "tax": tax,
+        "total": total,
+        "shipments": shipments,
+        "charges": charges,
+    }
+
+
 SAMPLES: dict[str, Sample] = {
     "matching-invoice.pdf": Sample(INVOICE, _invoice("INV-2026-001")),
     "matching-packing-list.pdf": Sample(PACKING, _packing("PL-001", "INV-2026-001", 4, 20, "240")),
@@ -104,6 +130,35 @@ SAMPLES: dict[str, Sample] = {
     ),
     "flaky-invoice.pdf": Sample(INVOICE, _invoice("INV-2026-005"), fails="once"),
     "always-fails.pdf": Sample(INVOICE, _invoice("INV-2026-006"), fails="always"),
+    "freight-invoice-clean.pdf": Sample(
+        FREIGHT,
+        freight_invoice(
+            "NTC-2001",
+            [billed_shipment("s1", "NTC000000001", "100")],
+            [
+                charge("c1", "s1", "Freight", "500.00"),
+                charge("c2", "s1", "Fuel surcharge", "50.00"),
+            ],
+            tax="99.00",
+            total="649.00",
+        ),
+    ),
+    "freight-invoice-problems.pdf": Sample(
+        FREIGHT,
+        freight_invoice(
+            "NTC-2002",
+            [billed_shipment("s1", "NTC000000002", "120")],
+            [
+                charge("c1", "s1", "Freight", "600.00"),
+                charge("c2", "s1", "Fuel", "50.00"),
+                charge("c3", "s1", "Congestion", "40.00"),
+                charge("c4", "s1", "Remote area", "25.00"),
+                charge("c5", None, "Handling", "15.00"),
+            ],
+            tax="0.00",
+            total="800.00",
+        ),
+    ),
 }
 
 
@@ -113,7 +168,8 @@ def _lines(name: str, data: dict) -> list[str]:
         if isinstance(value, list):
             lines.append(f"{key}:")
             lines += [
-                "  " + ", ".join(f"{k} {v}" for k, v in row.items() if k != "id") for row in value
+                "  " + ", ".join(f"{k} {v}" for k, v in row.items() if k != "id" and v is not None)
+                for row in value
             ]
         elif value is not None:
             lines.append(f"{key.replace('_', ' ')}: {value}")
