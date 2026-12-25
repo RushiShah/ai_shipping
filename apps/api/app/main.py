@@ -2,6 +2,7 @@ from fastapi import APIRouter, Depends, FastAPI
 from sqlalchemy import text
 from sqlalchemy.orm import Session
 
+from app.assistant import router as assistant_router
 from app.audit import router as audit_router
 from app.carriers import router as carriers_router
 from app.dashboard import router as dashboard_router
@@ -42,6 +43,7 @@ def ready(db: Session = Depends(get_db)) -> dict[str, str]:
 
 
 api.include_router(auth_router.router)
+api.include_router(assistant_router.router)
 api.include_router(admin_router.router)
 api.include_router(audit_router.router)
 api.include_router(carriers_router.router)

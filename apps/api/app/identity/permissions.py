@@ -12,6 +12,7 @@ _ACTIONS: dict[str, tuple[str, ...]] = {
     "documents": ("view", "create", "update", "delete"),
     "invoices": ("view", "create", "update", "approve"),
     "demo": ("execute",),
+    "assistant": ("use",),
 }
 
 ALL: frozenset[str] = frozenset(f"{m}:{a}" for m, actions in _ACTIONS.items() for a in actions)
@@ -21,7 +22,7 @@ def _module(name: str) -> set[str]:
     return {p for p in ALL if p.startswith(f"{name}:")}
 
 
-_READ = {"carriers:view", "dashboard:view", "documents:view", "projects:view"}
+_READ = {"assistant:use", "carriers:view", "dashboard:view", "documents:view", "projects:view"}
 _REVIEW = {"documents:create", "documents:update"}
 
 ROLE_TEMPLATES: dict[str, frozenset[str]] = {

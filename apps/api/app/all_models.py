@@ -1,6 +1,7 @@
 """Imports every table definition. A process that does not load the API needs them all, or
 foreign keys cannot be resolved when it saves."""
 
+import app.assistant.models  # noqa: F401
 import app.audit.models  # noqa: F401
 import app.carriers.models  # noqa: F401
 import app.documents.models  # noqa: F401
