@@ -102,5 +102,5 @@ def test_dashboard_is_fast_on_the_full_demo_set(client, monkeypatch):
     monkeypatch.setattr(settings, "demo_shipments", 500)
     admin(client)
     started = time.perf_counter()
-    assert dashboard(client)["counts"]["total"] == 350
+    assert dashboard(client)["counts"]["total"] == 350 + 7  # and the seven the invoices bill
     assert time.perf_counter() - started < 3

@@ -154,8 +154,16 @@ def test_the_full_demo_has_enough_deliveries_to_compare(client, db_session, monk
         "ocean",
     }
     # Committed days and the seeded history agree well enough to be believable.
-    days = {s.id: s.transit_days for s in db_session.scalars(select(CarrierService))}
+    # The invoice demo's carrier has a handful of shipments, too few to have figures.
+    days = {
+        s.id: s.transit_days
+        for s in db_session.scalars(select(CarrierService))
+        if s.name != "Contract Road"
+    }
     for group in found:
+        if UUID(group["carrier_service_id"]) not in days:
+            assert group["transit_days"]["value"] is None
+            continue
         committed = days[UUID(group["carrier_service_id"])]
         assert committed - 1.5 <= group["transit_days"]["value"] <= committed + 2
     assert client.get(f"{API}/performance").json()["underperforming"]

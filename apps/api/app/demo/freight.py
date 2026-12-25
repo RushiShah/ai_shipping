@@ -4,7 +4,7 @@ They bill fixed shipments of one invented carrier, so their figures and those of
 uploadable sample files do not depend on anything else in the demo data.
 """
 
-from datetime import timedelta
+from datetime import UTC, date, datetime, time, timedelta
 from decimal import Decimal
 from hashlib import sha256
 from uuid import UUID
@@ -13,6 +13,7 @@ from sqlalchemy import delete, select
 from sqlalchemy.orm import Session
 
 from app.carriers.models import Carrier, CarrierService
+from app.demo import logistics
 from app.documents import fields, files, samples
 from app.documents.extraction import MockExtractor
 from app.documents.models import Document, DocumentExtraction
@@ -24,6 +25,7 @@ from app.invoices import review, service
 from app.pricing import service as pricing
 from app.pricing.schemas import RateCardIn
 from app.shipments import service as shipments
+from app.shipments.models import Shipment, StatusHistory
 from app.shipments.repository import today
 from app.shipments.schemas import ShipmentIn
 
@@ -88,6 +90,30 @@ def _carrier(context: Context) -> tuple[Carrier, CarrierService]:
     return carrier, road
 
 
+def _history(context: Context, shipment: Shipment, scenario: str, delivered: date) -> None:
+    """Give the shipment the past its status implies: a day between steps, ending on the day
+    it was delivered."""
+    steps = ["draft", *logistics.PATHS[scenario]]
+    end = datetime.combine(delivered, time(14), UTC)
+    context.db.execute(delete(StatusHistory).where(StatusHistory.shipment_id == shipment.id))
+    previous = None
+    for days_before, to in zip(range(len(steps) - 1, -1, -1), steps, strict=True):
+        context.db.add(
+            StatusHistory(
+                organization_id=context.org_id,
+                shipment_id=shipment.id,
+                from_status=previous,
+                to_status=to,
+                changed_at=end - timedelta(days=days_before),
+                source="seed",
+            )
+        )
+        previous = to
+    shipment.created_at = end - timedelta(days=len(steps) - 1)
+    shipment.status = steps[-1]
+    shipment.actual_delivery = delivered if steps[-1] == "delivered" else None
+
+
 def _shipments(context: Context, carrier: Carrier, road: CarrierService) -> None:
     """Numbers 1 to 5 were delivered, 6 was cancelled, 7 names no carrier and has no price."""
     project_id = context.db.scalar(
@@ -118,8 +144,7 @@ def _shipments(context: Context, carrier: Carrier, road: CarrierService) -> None
             ),
             origin="seed",
         )
-        shipment.status = "cancelled" if number == 6 else "delivered"
-        shipment.actual_delivery = None if number == 6 else delivered
+        _history(context, shipment, "cancelled" if number == 6 else "delivered", delivered)
     context.db.flush()
 
 

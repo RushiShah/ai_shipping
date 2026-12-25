@@ -36,7 +36,8 @@ def test_seed_covers_every_flag_and_is_consistent(client):
     admin(client)
     seed.run()
     with org_session() as db:
-        assert count(db, Carrier) == 4 and count(db, Shipment) == 28
+        # The invoice demo adds a carrier of its own and seven shipments for it to bill.
+        assert count(db, Carrier) == 5 and count(db, Shipment) == 28 + 7
         for shipment in db.scalars(select(Shipment)):
             last = db.scalars(
                 select(StatusHistory.to_status)
@@ -103,7 +104,7 @@ def test_reset_rebuilds_only_this_demo_organization(client):
     with org_session("Contoso Freight (Demo)") as db:
         theirs = sorted(db.scalars(select(Shipment.id)).all())
     assert client.post(f"{API}/demo/reset").status_code == 204
-    assert total(client) == 28 and total(client, q="MINE") == 0
+    assert total(client) == 28 + 7 and total(client, q="MINE") == 0
     with org_session("Contoso Freight (Demo)") as db:
         assert sorted(db.scalars(select(Shipment.id)).all()) == theirs
 
