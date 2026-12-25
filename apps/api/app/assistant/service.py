@@ -171,7 +171,6 @@ def ask(context: Context, question: str, conversation_id: UUID | None) -> AskOut
     context.db.commit()  # no transaction is held while a planner thinks
     chosen, chosen_by = _plan(question, focus)
     calls = [c for c in chosen if c.tool in tools.REGISTRY][:MAX_CALLS]
-    context.db.commit()  # tools get transactions of their own
 
     runs, sections = [], []
     for call in calls:

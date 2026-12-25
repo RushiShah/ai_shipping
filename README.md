@@ -3,17 +3,18 @@
 A multi-tenant logistics operations platform. The full product is described in
 [requirements.md](requirements.md) and is built in releases.
 
-**What works today:** sign-in, multiple organizations, roles and permissions, projects and an
-audit log; carriers; shipments with a controlled lifecycle and timeline; a tracking simulator;
-the Control Tower dashboard with map and drill-down; CSV import and export; commercial invoices
-and packing lists (upload, review, compare, create a shipment); delay-risk warnings; carrier
-rate cards, performance figures and comparison.
+**What it does:** organizations, roles and projects with an audit log; carriers, rate cards and
+performance; shipments with a timeline, simulated tracking and delay-risk warnings; a control
+tower; commercial invoices and packing lists; freight invoice checking; an AI command center that
+answers from your records; exceptions with approved actions; compliance checks; reports (CSV,
+Excel, PDF); searchable procedures; and one opt-in automation.
 
-**Not built yet:** other document types, real document reading, a trained prediction model,
-freight invoice checking, live carrier rates and booking, exceptions, the AI Command Center and
-approvals.
+**What is simulated or not built:** no real carrier, tracking, email, OCR or malware-scanning
+service is connected. The assistant uses fixed rules unless you give it an Anthropic key. Other
+document types (bill of lading, air waybill, label, proof of delivery, purchase order) are not
+read, risk is rules rather than a trained model, and warehouse visibility is left out.
 
-No external API keys are needed. All data is local demo data.
+No external API keys are needed. To deploy, see the [deployment guide](docs/DEPLOYMENT_GUIDE.md).
 
 ## Requirements
 
@@ -136,6 +137,11 @@ Reading is **simulated**: upload `freight-invoice-clean.pdf` for an invoice that
 `cd apps/api && uv run alembic upgrade head`, then "Reset demo data", which also seeds four
 invoices in different states.
 
+## Asking, approving and reporting
+
+See [demo scenarios](docs/DEMO_SCENARIOS.md) 10 to 13. An existing database needs
+`cd apps/api && uv run alembic upgrade head`, then "Reset demo data".
+
 ## Demo sign-ins
 
 Password for all of them: `DemoPass!2026` (change it with `DEMO_PASSWORD` before seeding).
@@ -178,4 +184,6 @@ uploaded files.
 [Architecture](docs/SYSTEM_ARCHITECTURE.md) · [Database](docs/DATABASE_DESIGN.md) ·
 [API](docs/API_SPECIFICATION.md) · [Demo walkthrough](docs/DEMO_SCENARIOS.md) ·
 [Security and privacy](docs/SECURITY_AND_PRIVACY.md) · [Testing](docs/TESTING_STRATEGY.md) ·
+[AI agents](docs/AI_AGENT_DESIGN.md) · [AI guardrails](docs/AI_GUARDRAILS.md) ·
+[Integrations](docs/INTEGRATION_DESIGN.md) · [Deployment](docs/DEPLOYMENT_GUIDE.md) ·
 [Decisions](docs/ADR/)

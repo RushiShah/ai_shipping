@@ -14,6 +14,9 @@ Browser ── Next.js ── /api/* ──> FastAPI ──> PostgreSQL (row-lev
                                file storage <── worker (reads documents)
 ```
 
+In production Caddy sits in front of Next.js and provides HTTPS
+(see the [deployment guide](DEPLOYMENT_GUIDE.md)).
+
 ## API (`apps/api/app`)
 
 | Module | Responsibility |
@@ -26,6 +29,12 @@ Browser ── Next.js ── /api/* ──> FastAPI ──> PostgreSQL (row-lev
 | `dashboard` | Control Tower figures |
 | `importexport` | CSV import and export |
 | `documents` | Upload, the reading worker, review, cross-checks, document sets |
+| `carriers`, `pricing`, `performance` | Rate cards, expected price, performance and comparison |
+| `risk` | Delay-risk rules and the scheduled sweep |
+| `invoices` | Freight invoice checks and two-person decisions |
+| `assistant` | Planner, read-only tools, conversations and traces |
+| `operations` | Exceptions, detection, approved actions, escalation policy |
+| `compliance`, `reports`, `knowledge` | Paperwork checks, exports, procedure search |
 | `demo` | Seed data, simulator and reset for demo organizations |
 | `db`, `errors`, `logging`, `pagination`, `config` | Shared plumbing |
 

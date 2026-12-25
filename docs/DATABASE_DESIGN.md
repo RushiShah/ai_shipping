@@ -22,6 +22,16 @@ Migrations: `apps/api/migrations`. IDs are UUIDs; times are UTC.
 | `document_extractions`, `document_changes` | What was read, and each correction | tenant |
 | `document_jobs` | The reading queue: ids only | tenant, visible to the worker |
 
+| `rate_cards` and related, `risk_settings` | Carrier prices; each organization's risk settings | tenant |
+| `freight_invoices`, `freight_sections`, `_lines`, `_flags` and history | Carrier bills and findings | tenant |
+| `ai_conversations`, `ai_messages`, `ai_tool_runs` | Questions, answers and traces | tenant, owner only |
+| `shipment_exceptions`, `exception_events` | Cases and their history | tenant |
+| `action_requests` | What was asked for, approved and done | tenant |
+| `compliance_reviews` | Latest review of a shipment with what was found | tenant |
+| `report_runs` | Who downloaded which report | tenant |
+| `knowledge_articles` | Procedures; full-text index (GIN) | tenant |
+| `automation_settings` | The escalation switch | tenant |
+
 ## Tenant isolation
 
 Every tenant table has `organization_id` and a policy, enabled and forced, comparing it with
@@ -38,4 +48,5 @@ security, and cannot update or delete audit rows. Migrations run as `logistics_o
 
 The worker connects as `logistics_worker`, which also cannot bypass row-level security. It may
 see `document_jobs` across organizations and nothing else until it sets one job's
-organization. It has no access to users, sessions or shipments.
+organization. It has no access to users or sessions. For the scheduled sweep it also reads and updates what
+risk, detection and the escalation switch need; see the grants in the migrations.

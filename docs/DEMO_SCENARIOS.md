@@ -42,7 +42,33 @@ pair that disagrees and a failed file. Or upload the matching pair from `samples
 confirm both, and choose **Create shipment**. With `low-confidence-invoice.pdf`, Confirm stays
 off until the doubtful fields are edited or ticked. The reading worker must be running.
 
-## Not in this release
+## 8. Delay risk and carriers
 
-Delay-risk scoring, carrier comparison, invoice checks, approvals and the AI
-Command Center.
+Open **Delay risk** for the shipments likely to be late and why. On **Compare carriers**, rank
+options by cost, speed or reliability.
+
+## 9. Freight invoice
+
+As `finance@northwind.example`, open **Freight invoices**, judge the findings and recommend.
+Decide as `org_admin@northwind.example`.
+
+## 10. Ask
+
+In **AI Command Center** ask "Show delayed shipments", "How do I handle a customs hold?" or
+"Weekly operations report". Open "How this was answered".
+
+## 11. Resolve an exception, with approval
+
+As `operator@northwind.example`: **Exceptions → Check records for problems**, open a delayed
+one, **Investigate**, choose an action, **Preview**, **Ask for approval**. As
+`ops_manager@northwind.example`: **Approvals → Approve**. Nothing is really sent.
+
+## 12. Compliance, reports, procedures
+
+As `compliance@northwind.example`, open **Compliance**, look at the findings and record a
+review. On **Reports** download a PDF or Excel file. On **Procedures** search "damaged".
+
+## 13. Automation
+
+As `org_admin@northwind.example`, **Automation → Turn on**: overdue cases are escalated by the
+worker within 15 minutes.
