@@ -18,6 +18,7 @@ from app.documents.models import Document, DocumentSet
 from app.identity.deps import Context
 from app.identity.schemas import Schema
 from app.invoices.models import FreightFlag, FreightInvoice
+from app.knowledge import service as knowledge
 from app.operations import service as cases
 from app.pagination import PageParams, paginate
 from app.performance import compare, metrics
@@ -35,7 +36,7 @@ SHOWN = 10  # records listed before "and N more"
 
 @dataclass
 class Link:
-    type: str  # shipment | invoice | document | carrier
+    type: str  # shipment | invoice | document | carrier | exception | article
     id: str
     label: str
 
@@ -511,6 +512,19 @@ def operations_summary(context: Context, args: SummaryArgs) -> Result:
     return Result(out)
 
 
+class QuestionArgs(Schema):
+    question: str = Field(max_length=1000)
+
+
+def find_procedures(context: Context, args: QuestionArgs) -> Result:
+    found = knowledge.search(context, args.question, limit=3)
+    if not found:
+        return Result([say("missing", "No approved procedure covers this.")])
+    return Result(
+        [say("fact", f"{a.title}: {a.excerpt}", Link("article", str(a.id), a.title)) for a in found]
+    )
+
+
 class Tool(NamedTuple):
     agent: str
     title: str
@@ -559,6 +573,10 @@ REGISTRY: dict[str, Tool] = {
     "open_exceptions": Tool(
         "Exception Resolution Agent", "Unresolved exceptions", "Exception cases",
         ("exceptions:view",), NoArgs, open_exceptions,
+    ),
+    "find_procedures": Tool(
+        "Knowledge Agent", "Approved procedures", "Procedure documents",
+        ("knowledge:view",), QuestionArgs, find_procedures,
     ),
     "operations_summary": Tool(
         "Reporting Agent", "Operations summary", "Control Tower figures",

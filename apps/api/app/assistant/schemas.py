@@ -15,7 +15,7 @@ class AskIn(Schema):
 
 
 class LinkOut(Schema):
-    type: Literal["shipment", "invoice", "document", "carrier", "exception"]
+    type: Literal["shipment", "invoice", "document", "carrier", "exception", "article"]
     id: str
     label: str
 

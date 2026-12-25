@@ -6,7 +6,7 @@ from sqlalchemy import func, select
 
 from app.audit import service as audit
 from app.config import settings
-from app.demo import documents, freight, logistics, operations, seed, simulator
+from app.demo import documents, freight, knowledge, logistics, operations, seed, simulator
 from app.documents import files
 from app.errors import AppError
 from app.identity.deps import Context, require
@@ -67,6 +67,7 @@ def reset(context: Context = Depends(_demo_organization)) -> None:
     documents.seed(context.db, context.org_id)
     freight.seed(context.db, context.org_id)
     operations.seed(context.db, context.org_id)
+    knowledge.seed(context.db, context.org_id)
     audit.log(context, "reset", "demo", None)
     context.db.commit()
     for key in old_files:  # after the commit, so a failed reset keeps them

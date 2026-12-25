@@ -6,7 +6,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session, sessionmaker
 
 from app.db import set_context
-from app.operations import detection
+from app.operations import automation, detection
 from app.risk import service
 from app.risk.models import RiskSettings
 
@@ -40,5 +40,9 @@ def sweep_one(sessions: sessionmaker[Session], now: datetime | None = None) -> b
     with sessions() as db:
         set_context(db, org_id=org_id)
         detection.detect(db, org_id, now)
+        db.commit()
+    with sessions() as db:
+        set_context(db, org_id=org_id)
+        automation.run(db, org_id, now)
         db.commit()
     return True

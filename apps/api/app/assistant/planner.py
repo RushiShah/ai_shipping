@@ -76,6 +76,8 @@ class RulePlanner:
             return calls[:MAX_CALLS]
 
         places = _places(text)
+        if says(r"\bhow (?:do|should|to)\b|procedure|policy|guideline|what should (?:i|we) do"):
+            return [Call("find_procedures", {"question": text[:1000]})]
         if says(r"\bexceptions?\b|\bopen cases\b"):
             return [Call("open_exceptions")]
         if says(r"weekly|report|summar|overview|operations|needs? (?:my )?attention"):

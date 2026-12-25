@@ -15,6 +15,10 @@ _ACTIONS: dict[str, tuple[str, ...]] = {
     "assistant": ("use",),
     "exceptions": ("view", "create", "update"),
     "approvals": ("view", "decide"),
+    "compliance": ("view", "review"),
+    "reports": ("export",),
+    "knowledge": ("view", "edit", "approve"),
+    "automation": ("manage",),
 }
 
 ALL: frozenset[str] = frozenset(f"{m}:{a}" for m, actions in _ACTIONS.items() for a in actions)
@@ -24,9 +28,17 @@ def _module(name: str) -> set[str]:
     return {p for p in ALL if p.startswith(f"{name}:")}
 
 
-_READ = {"assistant:use", "carriers:view", "dashboard:view", "documents:view", "projects:view"}
+_READ = {
+    "assistant:use",
+    "carriers:view",
+    "compliance:view",
+    "dashboard:view",
+    "documents:view",
+    "knowledge:view",
+    "projects:view",
+}
 _REVIEW = {"documents:create", "documents:update"}
-_WORK = _module("exceptions") | {"approvals:view"}
+_WORK = _module("exceptions") | {"approvals:view", "reports:export"}
 
 ROLE_TEMPLATES: dict[str, frozenset[str]] = {
     "org_admin": ALL,
@@ -35,6 +47,7 @@ ROLE_TEMPLATES: dict[str, frozenset[str]] = {
         | _module("documents")
         | _module("exceptions")
         | _module("approvals")
+        | {"reports:export", "knowledge:edit"}
         | _READ
         | {"invoices:view"}
         | {"carriers:create", "carriers:update", "users:view", "organization:view", "audit:view"}
@@ -51,7 +64,13 @@ ROLE_TEMPLATES: dict[str, frozenset[str]] = {
         | {"shipments:view", "shipments:export"}
         | {"invoices:view", "invoices:create", "invoices:update"}
     ),
-    "compliance": frozenset(_READ | _REVIEW | _WORK | {"shipments:view", "shipments:export"}),
+    "compliance": frozenset(
+        _READ
+        | _REVIEW
+        | _WORK
+        | _module("knowledge")
+        | {"compliance:review", "shipments:view", "shipments:export"}
+    ),
     "viewer": frozenset(_READ | {"shipments:view", "exceptions:view"}),
 }
 

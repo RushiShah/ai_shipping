@@ -5,6 +5,7 @@ from sqlalchemy.orm import Session
 from app.assistant import router as assistant_router
 from app.audit import router as audit_router
 from app.carriers import router as carriers_router
+from app.compliance import router as compliance_router
 from app.dashboard import router as dashboard_router
 from app.db import get_db
 from app.demo import router as demo_router
@@ -14,11 +15,14 @@ from app.errors import install_error_handlers
 from app.identity import admin_router, auth_router
 from app.importexport import router as csv_router
 from app.invoices import router as invoices_router
+from app.knowledge import router as knowledge_router
 from app.limits import BodyLimit
 from app.logging import install_logging
+from app.operations import automation_router
 from app.operations import router as operations_router
 from app.performance import router as performance_router
 from app.pricing import router as pricing_router
+from app.reports import router as reports_router
 from app.risk import router as risk_router
 from app.shipments import router as shipments_router
 
@@ -62,4 +66,8 @@ api.include_router(dashboard_router.router)
 api.include_router(risk_router.router)
 api.include_router(operations_router.router)
 api.include_router(operations_router.actions_router)
+api.include_router(automation_router.router)
+api.include_router(compliance_router.router)
+api.include_router(reports_router.router)
+api.include_router(knowledge_router.router)
 app.include_router(api)

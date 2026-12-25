@@ -90,3 +90,13 @@ class ActionRequest(TenantRow, Base):
             postgresql_where=text("status = 'pending'"),
         ),
     )
+
+
+class AutomationSettings(TenantRow, Base):
+    """What an organization lets happen without approval. No row means nothing."""
+
+    __tablename__ = "automation_settings"
+    escalate_overdue: Mapped[bool] = mapped_column(default=False, server_default="false")
+    updated_by: Mapped[UUID | None]
+    updated_at: Mapped[datetime] = mapped_column(TZ, server_default=func.now())
+    __table_args__ = (UniqueConstraint("organization_id"),)

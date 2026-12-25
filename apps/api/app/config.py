@@ -21,6 +21,7 @@ class Settings(BaseSettings):
     demo_password: str = "DemoPass!2026"
     assistant_questions_per_minute: int = 20
     assistant_retention_days: int = 90
+    automation_kill_switch: bool = False  # stops every automatic change, everywhere
     demo_shipments: int = 500  # split 70/30 between the two demo organizations
 
     @property
