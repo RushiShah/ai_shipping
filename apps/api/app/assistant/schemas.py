@@ -26,7 +26,7 @@ class StatementOut(Schema):
     links: list[LinkOut]
 
 
-class SectionOut(Schema):
+class AnswerSectionOut(Schema):
     tool: str
     title: str
     agent: str
@@ -36,7 +36,7 @@ class SectionOut(Schema):
 
 
 class AnswerOut(Schema):
-    sections: list[SectionOut]
+    sections: list[AnswerSectionOut]
     limitations: list[str]
     suggestions: list[str]
 

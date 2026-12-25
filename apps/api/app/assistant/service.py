@@ -16,10 +16,10 @@ from app.assistant.models import Conversation, Message, ToolRun
 from app.assistant.planner import MAX_CALLS, Call, Planner, RulePlanner
 from app.assistant.schemas import (
     AnswerOut,
+    AnswerSectionOut,
     AskOut,
     ConversationDetail,
     MessageOut,
-    SectionOut,
     ToolRunOut,
 )
 from app.audit import service as audit
@@ -220,7 +220,7 @@ def _message(context: Context, message: Message, trace: list[ToolRunOut]) -> Mes
                 gone = tools.say("missing", "This information is no longer available to you.")
                 section = {**section, "statements": [asdict(gone)]}
                 trace = [t.model_copy(update={"args": {}}) for t in trace]
-            sections.append(SectionOut.model_validate(section))
+            sections.append(AnswerSectionOut.model_validate(section))
         answer = AnswerOut(
             sections=sections,
             limitations=message.answer["limitations"],

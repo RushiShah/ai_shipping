@@ -11,7 +11,7 @@ providers wherever a key would be needed.
 3. **Phase 7 — Compliance assistance, reports, knowledge search, limited policy automation.**
 4. **Production readiness — containers, CI, hardening, operations documents.**
 
-Each step ends with all tests green and a merge into `main`.
+Each step ends with its tests green; the merge into `main` happens once, after all four.
 
 ## Rules that hold everywhere
 
