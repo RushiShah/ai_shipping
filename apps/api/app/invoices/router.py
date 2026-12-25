@@ -1,24 +1,40 @@
+from typing import Literal
 from urllib.parse import quote
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, Response, UploadFile
+from fastapi import APIRouter, Depends, Query, Response, UploadFile
 
 from app.documents import files
 from app.documents.schemas import EditIn, VersionIn
 from app.identity.deps import Context, require_invoices
-from app.invoices import review, service
+from app.invoices import effects, review, service
 from app.invoices.schemas import (
     ConfirmIn,
     InvoiceDetail,
+    InvoiceRow,
     InvoiceUploadOut,
     JudgeIn,
     MatchIn,
     RecommendIn,
     ReturnIn,
     ReviewIn,
+    ShipmentInvoiceOut,
 )
+from app.pagination import Page, PageParams, page_params
 
 router = APIRouter(prefix="/freight-invoices", tags=["freight invoices"])
+shipment_router = APIRouter(prefix="/shipments", tags=["freight invoices"])
+
+State = Literal[
+    "queued",
+    "processing",
+    "failed",
+    "needs_review",
+    "in_review",
+    "recommended",
+    "approved",
+    "disputed",
+]
 
 view = require_invoices("view")
 create = require_invoices("create")
@@ -30,6 +46,36 @@ approve = require_invoices("approve")
 def upload_invoice(file: UploadFile, context: Context = Depends(create)) -> InvoiceUploadOut:
     content = file.file.read(files.MAX_BYTES + 1)
     return service.upload(context, file.filename or "", content)
+
+
+@router.get("")
+def list_invoices(
+    status: State | None = None,
+    carrier_id: UUID | None = None,
+    context: Context = Depends(view),
+    params: PageParams = Depends(page_params),
+) -> Page[InvoiceRow]:
+    return effects.list_invoices(context, status, carrier_id, params)
+
+
+@router.get("/export.csv")
+def export_invoices(
+    status: State | None = None,
+    carrier_id: UUID | None = Query(None),
+    context: Context = Depends(view),
+) -> Response:
+    return Response(
+        effects.export(context, status, carrier_id),
+        media_type="text/csv; charset=utf-8",
+        headers={"Content-Disposition": 'attachment; filename="invoice-flags.csv"'},
+    )
+
+
+@shipment_router.get("/{shipment_id}/invoices")
+def invoices_of_shipment(
+    shipment_id: UUID, context: Context = Depends(view)
+) -> list[ShipmentInvoiceOut]:
+    return effects.for_shipment(context, shipment_id)
 
 
 @router.get("/{invoice_id}")

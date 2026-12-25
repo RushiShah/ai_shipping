@@ -10,7 +10,7 @@ from app.documents.models import Document, DocumentChange
 from app.errors import AppError
 from app.identity.deps import Context
 from app.identity.models import User
-from app.invoices import service
+from app.invoices import effects, service
 from app.invoices.models import FreightAction, FreightInvoice
 from app.invoices.schemas import InvoiceDetail, JudgeIn, RecommendIn, ReturnIn, ReviewIn
 
@@ -147,3 +147,4 @@ def decide(context: Context, invoice_id: UUID, body: ReviewIn) -> InvoiceDetail:
 
 def on_approved(context: Context, invoice: FreightInvoice) -> None:
     """What approval changes elsewhere."""
+    effects.record_actual(context, invoice)

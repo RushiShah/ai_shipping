@@ -9,6 +9,26 @@ from app.documents.schemas import ChangeOut, VersionIn
 from app.identity.schemas import Schema
 
 
+class InvoiceRow(Schema):
+    id: UUID
+    filename: str
+    invoice_number: str | None
+    carrier_name: str | None
+    total: Decimal | None
+    currency: str | None
+    status: str
+    flag_count: int
+    uploaded_at: datetime
+
+
+class ShipmentInvoiceOut(Schema):
+    id: UUID
+    invoice_number: str
+    status: str
+    amount: Decimal  # what this invoice bills this shipment
+    currency: str
+
+
 class InvoiceUploadOut(Schema):
     id: UUID
     duplicate: bool  # the same file is already among the freight invoices

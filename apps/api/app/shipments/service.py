@@ -492,9 +492,20 @@ def set_costs(context: Context, shipment_id: UUID, data: CostsIn) -> ShipmentDet
         {"kind": c.kind, "amount": str(c.amount), "currency": c.currency}
         for c in _rows(context, ShipmentCost, shipment.id, ShipmentCost.kind)
     ]
+    # A figure recorded from invoices and saved back unchanged stays theirs to update.
+    recorded = {
+        (c.kind, c.currency, c.amount)
+        for c in _rows(context, ShipmentCost, shipment.id, ShipmentCost.kind)
+        if c.source == "invoice"
+    }
     context.db.execute(delete(ShipmentCost).where(ShipmentCost.shipment_id == shipment.id))
     context.db.add_all(
-        ShipmentCost(organization_id=context.org_id, shipment_id=shipment.id, **c.model_dump())
+        ShipmentCost(
+            organization_id=context.org_id,
+            shipment_id=shipment.id,
+            source="invoice" if (c.kind, c.currency, c.amount) in recorded else "manual",
+            **c.model_dump(),
+        )
         for c in data.costs
     )
     audit.log(
