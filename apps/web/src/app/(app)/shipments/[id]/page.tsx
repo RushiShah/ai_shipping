@@ -255,6 +255,11 @@ function View({ shipment, reload }: { shipment: Shipment; reload: () => void }) 
         )}
       </div>
 
+      {can("compliance:view") && (
+        <Link href={`/compliance/${shipment.id}`} className="text-sm underline">
+          Compliance checks
+        </Link>
+      )}
       {can("shipments:update") && <Edit shipment={shipment} onSaved={reload} />}
       {can("shipments:update") && (
         <CargoEditor key={shipment.version} shipment={shipment} onSaved={reload} />

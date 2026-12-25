@@ -21,6 +21,7 @@ const PATHS: Record<Schemas["LinkOut"]["type"], (id: string) => string> = {
   document: (id) => `/documents/${id}`,
   carrier: (id) => `/carriers/${id}`,
   exception: (id) => `/exceptions/${id}`,
+  article: (id) => `/knowledge/${id}`,
 };
 
 /** A question box over the records. Every line says what kind of statement it is. */

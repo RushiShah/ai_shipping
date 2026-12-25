@@ -17,6 +17,9 @@ const SECTIONS: { title: string; items: Item[] }[] = [
       { href: "/risk", label: "Delay risk", permission: "shipments:view" },
       { href: "/exceptions", label: "Exceptions", permission: "exceptions:view" },
       { href: "/approvals", label: "Approvals", permission: "approvals:view" },
+      { href: "/compliance", label: "Compliance", permission: "compliance:view" },
+      { href: "/reports", label: "Reports", permission: "shipments:view" },
+      { href: "/knowledge", label: "Procedures", permission: "knowledge:view" },
       { href: "/documents", label: "Documents", permission: "documents:view" },
       {
         href: "/invoices",
@@ -37,6 +40,7 @@ const SECTIONS: { title: string; items: Item[] }[] = [
       { href: "/admin/projects", label: "Projects", permission: "projects:view" },
       { href: "/admin/organization", label: "Organization", permission: "organization:view" },
       { href: "/admin/audit", label: "Audit log", permission: "audit:view" },
+      { href: "/admin/automation", label: "Automation", permission: "automation:manage" },
     ],
   },
 ];
