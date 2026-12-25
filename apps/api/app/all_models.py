@@ -7,6 +7,7 @@ import app.carriers.models  # noqa: F401
 import app.documents.models  # noqa: F401
 import app.identity.models  # noqa: F401
 import app.invoices.models  # noqa: F401
+import app.operations.models  # noqa: F401
 import app.pricing.models  # noqa: F401
 import app.risk.models  # noqa: F401
 import app.shipments.models  # noqa: F401

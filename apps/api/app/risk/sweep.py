@@ -5,6 +5,8 @@ from datetime import UTC, datetime, timedelta
 from sqlalchemy import select
 from sqlalchemy.orm import Session, sessionmaker
 
+from app.db import set_context
+from app.operations import detection
 from app.risk import service
 from app.risk.models import RiskSettings
 
@@ -35,4 +37,8 @@ def sweep_one(sessions: sessionmaker[Session], now: datetime | None = None) -> b
         return False
     with sessions() as db:
         service.check_organization(db, org_id, now)
+    with sessions() as db:
+        set_context(db, org_id=org_id)
+        detection.detect(db, org_id, now)
+        db.commit()
     return True

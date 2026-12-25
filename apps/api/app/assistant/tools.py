@@ -18,6 +18,7 @@ from app.documents.models import Document, DocumentSet
 from app.identity.deps import Context
 from app.identity.schemas import Schema
 from app.invoices.models import FreightFlag, FreightInvoice
+from app.operations import service as cases
 from app.pagination import PageParams, paginate
 from app.performance import compare, metrics
 from app.performance.schemas import CompareIn
@@ -448,6 +449,31 @@ def document_problems(context: Context, args: NoArgs) -> Result:
     return Result(out + _more(total, len(rows)))
 
 
+def open_exceptions(context: Context, args: NoArgs) -> Result:
+    rows, total = paginate(context.db, cases.open_cases(context), PageParams(1, SHOWN))
+    out = [say("calculated", f"{total} exceptions are unresolved.")]
+    now = datetime.now(UTC)
+    for (item,) in rows:
+        overdue = ", overdue" if item.due_at < now else ""
+        out.append(
+            say(
+                "fact",
+                f"{item.title} ({item.severity}, {_words(item.status)}{overdue}).",
+                Link("exception", str(item.id), "open the case"),
+            )
+        )
+    if total:
+        first = rows[0][0]
+        out.append(
+            say(
+                "recommendation",
+                f"Start with “{first.title}”: it is due first.",
+                Link("exception", str(first.id), "open the case"),
+            )
+        )
+    return Result(out + _more(total, len(rows)))
+
+
 def operations_summary(context: Context, args: SummaryArgs) -> Result:
     filters = repo.ShipmentFilters()
     if args.days:
@@ -529,6 +555,10 @@ REGISTRY: dict[str, Tool] = {
     "document_problems": Tool(
         "Document Agent", "Documents needing attention", "Uploaded documents",
         ("documents:view",), NoArgs, document_problems,
+    ),
+    "open_exceptions": Tool(
+        "Exception Resolution Agent", "Unresolved exceptions", "Exception cases",
+        ("exceptions:view",), NoArgs, open_exceptions,
     ),
     "operations_summary": Tool(
         "Reporting Agent", "Operations summary", "Control Tower figures",

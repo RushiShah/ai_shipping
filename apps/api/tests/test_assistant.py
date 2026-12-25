@@ -76,6 +76,7 @@ def test_every_tool_runs_on_real_records(ctx):
         "which documents are missing something",
         "find a cheaper carrier for REF-NTC000000001",
         "show shipments from IN to NL",
+        "unresolved exceptions",
     ):
         reply = ask(ctx.client, question)
         assert reply["message"]["trace"], question
@@ -191,3 +192,18 @@ def test_another_organization_sees_nothing(ctx):
     assert [s["kind"] for s in reply["message"]["answer"]["sections"][0]["statements"]] == [
         "missing"
     ]
+
+
+def test_open_exceptions_can_be_asked_about(ctx):
+    shipment = ctx.create(reference="SHP-1")
+    body = {"category": "address_issue", "title": "Wrong door", "shipment_id": shipment["id"]}
+    assert ctx.client.post(f"{API}/exceptions", json=body).status_code == 201
+    reply = ask(ctx.client, "Summarize unresolved exceptions for my team.")
+    assert [r["tool"] for r in reply["message"]["trace"]] == ["open_exceptions"]
+    assert "Wrong door" in statements(reply)
+    links = [
+        link["type"]
+        for s in reply["message"]["answer"]["sections"][0]["statements"]
+        for link in s["links"]
+    ]
+    assert "exception" in links

@@ -378,6 +378,14 @@ def _price_inputs(context: Context, shipment: Shipment) -> tuple:
 
 
 def update(context: Context, shipment_id: UUID, data: ShipmentUpdateIn) -> ShipmentDetail:
+    shipment_id, warnings = apply_update(context, shipment_id, data)
+    out = detail(context, shipment_id, warnings)
+    context.db.commit()
+    return out
+
+
+def apply_update(context: Context, shipment_id: UUID, data: ShipmentUpdateIn) -> tuple:
+    """Change the shipment without committing. Returns its id and any warnings."""
     shipment = load(context, shipment_id, lock=True)
     _check_version(shipment, data.version)
     before = _snapshot(shipment)
@@ -408,9 +416,7 @@ def update(context: Context, shipment_id: UUID, data: ShipmentUpdateIn) -> Shipm
     if _risk_inputs(shipment) != basis:
         risk.assess_safely(context.db, shipment, datetime.now(UTC), "edit")
     audit.log(context, "update", "shipment", shipment.id, before, _snapshot(shipment))
-    out = detail(context, shipment.id, warnings)
-    context.db.commit()
-    return out
+    return shipment.id, warnings
 
 
 def recalculate_price(context: Context, shipment_id: UUID) -> ShipmentDetail:

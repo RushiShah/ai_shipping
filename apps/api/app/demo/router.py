@@ -6,13 +6,14 @@ from sqlalchemy import func, select
 
 from app.audit import service as audit
 from app.config import settings
-from app.demo import documents, freight, logistics, seed, simulator
+from app.demo import documents, freight, logistics, operations, seed, simulator
 from app.documents import files
 from app.errors import AppError
 from app.identity.deps import Context, require
 from app.identity.models import Organization
 from app.identity.repository import lock_organization
 from app.identity.schemas import Schema
+from app.operations import detection
 from app.risk import service as risk
 from app.tracking.models import ShipmentEvent
 
@@ -46,6 +47,7 @@ def simulate(body: SimulateIn, context: Context = Depends(_demo_organization)) -
     events = simulator.advance(context.db, context.org_id, body.steps, so_far or 0)
     # Time has passed for every shipment, not only the ones that reported.
     risk.check_organization(context.db, context.org_id, datetime.now(UTC), "event", commit=False)
+    detection.detect(context.db, context.org_id)
     audit.log(context, "simulate", "demo", None, after={"events": events})
     context.db.commit()
     return SimulateOut(events=events)
@@ -54,6 +56,7 @@ def simulate(body: SimulateIn, context: Context = Depends(_demo_organization)) -
 @router.post("/reset", status_code=204)
 def reset(context: Context = Depends(_demo_organization)) -> None:
     # Invoices first: they point at the shipments and carriers about to go.
+    operations.clear(context.db, context.org_id)
     old_files = freight.clear(context.db, context.org_id)
     old_files += documents.clear(context.db, context.org_id)
     logistics.clear(context.db, context.org_id)
@@ -63,6 +66,7 @@ def reset(context: Context = Depends(_demo_organization)) -> None:
     logistics.seed(context.db, context.org_id, count, prefix)
     documents.seed(context.db, context.org_id)
     freight.seed(context.db, context.org_id)
+    operations.seed(context.db, context.org_id)
     audit.log(context, "reset", "demo", None)
     context.db.commit()
     for key in old_files:  # after the commit, so a failed reset keeps them

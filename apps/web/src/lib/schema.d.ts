@@ -1232,23 +1232,175 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/exceptions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Exceptions */
+        get: operations["list_exceptions_api_v1_exceptions_get"];
+        put?: never;
+        /** Create Exception */
+        post: operations["create_exception_api_v1_exceptions_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/exceptions/detect": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Detect */
+        post: operations["detect_api_v1_exceptions_detect_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/exceptions/{case_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Exception */
+        get: operations["get_exception_api_v1_exceptions__case_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Update Exception */
+        patch: operations["update_exception_api_v1_exceptions__case_id__patch"];
+        trace?: never;
+    };
+    "/api/v1/exceptions/{case_id}/comments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Add Comment */
+        post: operations["add_comment_api_v1_exceptions__case_id__comments_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/exceptions/{case_id}/investigation": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Investigate */
+        get: operations["investigate_api_v1_exceptions__case_id__investigation_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/actions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Actions */
+        get: operations["list_actions_api_v1_actions_get"];
+        put?: never;
+        /** Request Action */
+        post: operations["request_action_api_v1_actions_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/actions/{action_id}/decide": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Decide Action */
+        post: operations["decide_action_api_v1_actions__action_id__decide_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/actions/{action_id}/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Cancel Action */
+        post: operations["cancel_action_api_v1_actions__action_id__cancel_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
-        /** ActionOut */
-        ActionOut: {
-            /** Action */
-            action: string;
-            /** By */
-            by: string | null;
-            /** Note */
-            note: string | null;
+        /** ActionIn */
+        ActionIn: {
             /**
-             * At
-             * Format: date-time
+             * Action
+             * @enum {string}
              */
-            at: string;
+            action: "reassign_carrier" | "request_pickup_change" | "notify_customer" | "carrier_support_case" | "escalate_exception" | "prepare_dispute";
+            /**
+             * Subject Id
+             * Format: uuid
+             */
+            subject_id: string;
+            /** Args */
+            args?: {
+                [key: string]: unknown;
+            };
+            /**
+             * Reason
+             * @default
+             */
+            reason: string;
+            /**
+             * Dry Run
+             * @default false
+             */
+            dry_run: boolean;
         };
         /** AddressIn */
         AddressIn: {
@@ -1532,6 +1684,132 @@ export interface components {
             /** Is Active */
             is_active?: boolean | null;
         };
+        /** CaseDetail */
+        CaseDetail: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Category */
+            category: string;
+            /** Severity */
+            severity: string;
+            /** Status */
+            status: string;
+            /** Title */
+            title: string;
+            /** Owner Name */
+            owner_name: string | null;
+            /**
+             * Due At
+             * Format: date-time
+             */
+            due_at: string;
+            /** Overdue */
+            overdue: boolean;
+            /** Source */
+            source: string;
+            /**
+             * Opened At
+             * Format: date-time
+             */
+            opened_at: string;
+            shipment: components["schemas"]["Ref"] | null;
+            /** Invoice Document Id */
+            invoice_document_id: string | null;
+            /** Document Set Id */
+            document_set_id: string | null;
+            /** Detail */
+            detail: string;
+            /** Owner Id */
+            owner_id: string | null;
+            /** Resolution */
+            resolution: string | null;
+            /** Resolved At */
+            resolved_at: string | null;
+            /** Hours To Resolve */
+            hours_to_resolve: number | null;
+            /** Version */
+            version: number;
+            /** History */
+            history: components["schemas"]["app__operations__schemas__EventOut"][];
+        };
+        /** CaseIn */
+        CaseIn: {
+            /**
+             * Category
+             * @enum {string}
+             */
+            category: "delivery_delay" | "missed_pickup" | "no_movement" | "customs_hold" | "missing_document" | "document_mismatch" | "address_issue" | "failed_delivery" | "damaged" | "lost" | "unexpected_charge" | "carrier_failure" | "other";
+            /** Title */
+            title: string;
+            /**
+             * Detail
+             * @default
+             */
+            detail: string;
+            /**
+             * Severity
+             * @default medium
+             * @enum {string}
+             */
+            severity: "low" | "medium" | "high" | "critical";
+            /** Shipment Id */
+            shipment_id?: string | null;
+        };
+        /** CaseOut */
+        CaseOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Category */
+            category: string;
+            /** Severity */
+            severity: string;
+            /** Status */
+            status: string;
+            /** Title */
+            title: string;
+            /** Owner Name */
+            owner_name: string | null;
+            /**
+             * Due At
+             * Format: date-time
+             */
+            due_at: string;
+            /** Overdue */
+            overdue: boolean;
+            /** Source */
+            source: string;
+            /**
+             * Opened At
+             * Format: date-time
+             */
+            opened_at: string;
+            shipment: components["schemas"]["Ref"] | null;
+            /** Invoice Document Id */
+            invoice_document_id: string | null;
+            /** Document Set Id */
+            document_set_id: string | null;
+        };
+        /** CaseUpdateIn */
+        CaseUpdateIn: {
+            /** Version */
+            version: number;
+            /** Severity */
+            severity?: ("low" | "medium" | "high" | "critical") | null;
+            /** Status */
+            status?: ("open" | "in_progress" | "escalated" | "resolved" | "dismissed") | null;
+            /** Owner Id */
+            owner_id?: string | null;
+            /** Due At */
+            due_at?: string | null;
+            /** Resolution */
+            resolution?: string | null;
+        };
         /** ChangeOut */
         ChangeOut: {
             /** Path */
@@ -1547,6 +1825,11 @@ export interface components {
              * Format: date-time
              */
             at: string;
+        };
+        /** CommentIn */
+        CommentIn: {
+            /** Text */
+            text: string;
         };
         /**
          * CompareIn
@@ -1751,6 +2034,24 @@ export interface components {
             /** Locations */
             locations: components["schemas"]["Location"][];
         };
+        /** DecisionIn */
+        DecisionIn: {
+            /**
+             * Decision
+             * @enum {string}
+             */
+            decision: "approve" | "reject";
+            /**
+             * Note
+             * @default
+             */
+            note: string;
+        };
+        /** DetectOut */
+        DetectOut: {
+            /** Opened */
+            opened: number;
+        };
         /** DifferenceOut */
         DifferenceOut: {
             /** Check */
@@ -1896,36 +2197,6 @@ export interface components {
              */
             set_at: string;
         };
-        /** EventOut */
-        EventOut: {
-            /**
-             * Id
-             * Format: uuid
-             */
-            id: string;
-            /**
-             * Event Time
-             * Format: date-time
-             */
-            event_time: string;
-            /**
-             * Received At
-             * Format: date-time
-             */
-            received_at: string;
-            /** Code */
-            code: string;
-            /** Description */
-            description: string;
-            /** City */
-            city: string;
-            /** Country */
-            country: string;
-            /** Source */
-            source: string;
-            /** Applied */
-            applied: boolean;
-        };
         /** FactorOut */
         FactorOut: {
             /** Code */
@@ -2026,6 +2297,17 @@ export interface components {
             /** Errors */
             errors: components["schemas"]["RowError"][];
         };
+        /** InvestigationOut */
+        InvestigationOut: {
+            /** Summary */
+            summary: string;
+            /** Evidence */
+            evidence: components["schemas"]["StatementOut"][];
+            /** Recommendations */
+            recommendations: components["schemas"]["Recommendation"][];
+            /** Generated By */
+            generated_by: string;
+        };
         /** InvoiceDetail */
         InvoiceDetail: {
             /**
@@ -2115,7 +2397,7 @@ export interface components {
              * Actions
              * @default []
              */
-            actions: components["schemas"]["ActionOut"][];
+            actions: components["schemas"]["app__invoices__schemas__ActionOut"][];
             /**
              * Can Decide
              * @default false
@@ -2230,7 +2512,7 @@ export interface components {
              * Type
              * @enum {string}
              */
-            type: "shipment" | "invoice" | "document" | "carrier";
+            type: "shipment" | "invoice" | "document" | "carrier" | "exception";
             /** Id */
             id: string;
             /** Label */
@@ -2517,6 +2799,17 @@ export interface components {
             /** Dimension Unit */
             dimension_unit?: ("cm" | "in") | null;
         };
+        /** Page[ActionOut] */
+        Page_ActionOut_: {
+            /** Items */
+            items: components["schemas"]["app__operations__schemas__ActionOut"][];
+            /** Total */
+            total: number;
+            /** Page */
+            page: number;
+            /** Page Size */
+            page_size: number;
+        };
         /** Page[AuditOut] */
         Page_AuditOut_: {
             /** Items */
@@ -2532,6 +2825,17 @@ export interface components {
         Page_CarrierOut_: {
             /** Items */
             items: components["schemas"]["CarrierOut"][];
+            /** Total */
+            total: number;
+            /** Page */
+            page: number;
+            /** Page Size */
+            page_size: number;
+        };
+        /** Page[CaseOut] */
+        Page_CaseOut_: {
+            /** Items */
+            items: components["schemas"]["CaseOut"][];
             /** Total */
             total: number;
             /** Page */
@@ -2685,6 +2989,17 @@ export interface components {
             groups: components["schemas"]["GroupFigures"][];
             /** Underperforming */
             underperforming: components["schemas"]["Underperforming"][];
+        };
+        /** PreviewOut */
+        PreviewOut: {
+            /**
+             * Dry Run
+             * @default true
+             * @constant
+             */
+            dry_run: true;
+            /** Preview */
+            preview: string[];
         };
         /** PriceLine */
         PriceLine: {
@@ -2891,6 +3206,20 @@ export interface components {
             /** Note */
             note?: string | null;
         };
+        /** Recommendation */
+        Recommendation: {
+            /** Action */
+            action: string;
+            /** Label */
+            label: string;
+            /** Reason */
+            reason: string;
+            /**
+             * Subject Id
+             * Format: uuid
+             */
+            subject_id: string;
+        };
         /** RecordOut */
         RecordOut: {
             /** Warned */
@@ -2903,6 +3232,16 @@ export interface components {
             late_unwarned: number;
             /** Median Notice Days */
             median_notice_days: number | null;
+        };
+        /** Ref */
+        Ref: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Reference */
+            reference: string;
         };
         /** ReturnIn */
         ReturnIn: {
@@ -3192,7 +3531,7 @@ export interface components {
             /** Estimates */
             estimates: components["schemas"]["EstimateOut"][];
             /** Events */
-            events: components["schemas"]["EventOut"][];
+            events: components["schemas"]["app__shipments__schemas__EventOut"][];
             /** History */
             history: components["schemas"]["HistoryOut"][];
             /** Allowed Transitions */
@@ -3649,6 +3988,125 @@ export interface components {
         VersionIn: {
             /** Version */
             version: number;
+        };
+        /** ActionOut */
+        app__invoices__schemas__ActionOut: {
+            /** Action */
+            action: string;
+            /** By */
+            by: string | null;
+            /** Note */
+            note: string | null;
+            /**
+             * At
+             * Format: date-time
+             */
+            at: string;
+        };
+        /** ActionOut */
+        app__operations__schemas__ActionOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Action */
+            action: string;
+            /** Label */
+            label: string;
+            /**
+             * Subject Id
+             * Format: uuid
+             */
+            subject_id: string;
+            /**
+             * Subject Type
+             * @enum {string}
+             */
+            subject_type: "shipment" | "exception" | "invoice";
+            /** Subject Label */
+            subject_label: string;
+            /** Preview */
+            preview: string[];
+            /** Reason */
+            reason: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "pending" | "rejected" | "expired" | "cancelled" | "executed" | "failed";
+            /** Requested By */
+            requested_by: string | null;
+            /**
+             * Requested At
+             * Format: date-time
+             */
+            requested_at: string;
+            /**
+             * Expires At
+             * Format: date-time
+             */
+            expires_at: string;
+            /** Decided By */
+            decided_by: string | null;
+            /** Decision Note */
+            decision_note: string;
+            /** Executed At */
+            executed_at: string | null;
+            /** Result */
+            result: {
+                [key: string]: unknown;
+            } | null;
+            /** Error */
+            error: string | null;
+            /** Can Decide */
+            can_decide: boolean;
+            /** Can Cancel */
+            can_cancel: boolean;
+        };
+        /** EventOut */
+        app__operations__schemas__EventOut: {
+            /** Kind */
+            kind: string;
+            /** Text */
+            text: string;
+            /** By */
+            by: string | null;
+            /**
+             * At
+             * Format: date-time
+             */
+            at: string;
+        };
+        /** EventOut */
+        app__shipments__schemas__EventOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Event Time
+             * Format: date-time
+             */
+            event_time: string;
+            /**
+             * Received At
+             * Format: date-time
+             */
+            received_at: string;
+            /** Code */
+            code: string;
+            /** Description */
+            description: string;
+            /** City */
+            city: string;
+            /** Country */
+            country: string;
+            /** Source */
+            source: string;
+            /** Applied */
+            applied: boolean;
         };
     };
     responses: never;
@@ -6605,6 +7063,359 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["RecordOut"];
+                };
+            };
+        };
+    };
+    list_exceptions_api_v1_exceptions_get: {
+        parameters: {
+            query?: {
+                status?: ("open" | "in_progress" | "escalated" | "resolved" | "dismissed") | null;
+                severity?: ("low" | "medium" | "high" | "critical") | null;
+                category?: ("delivery_delay" | "missed_pickup" | "no_movement" | "customs_hold" | "missing_document" | "document_mismatch" | "address_issue" | "failed_delivery" | "damaged" | "lost" | "unexpected_charge" | "carrier_failure" | "other") | null;
+                mine?: boolean;
+                page?: number;
+                page_size?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Page_CaseOut_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_exception_api_v1_exceptions_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CaseIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CaseDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    detect_api_v1_exceptions_detect_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DetectOut"];
+                };
+            };
+        };
+    };
+    get_exception_api_v1_exceptions__case_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                case_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CaseDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_exception_api_v1_exceptions__case_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                case_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CaseUpdateIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CaseDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    add_comment_api_v1_exceptions__case_id__comments_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                case_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CommentIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CaseDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    investigate_api_v1_exceptions__case_id__investigation_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                case_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InvestigationOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_actions_api_v1_actions_get: {
+        parameters: {
+            query?: {
+                status?: ("pending" | "rejected" | "expired" | "cancelled" | "executed" | "failed") | null;
+                page?: number;
+                page_size?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Page_ActionOut_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    request_action_api_v1_actions_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ActionIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["app__operations__schemas__ActionOut"] | components["schemas"]["PreviewOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    decide_action_api_v1_actions__action_id__decide_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                action_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DecisionIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["app__operations__schemas__ActionOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    cancel_action_api_v1_actions__action_id__cancel_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                action_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["app__operations__schemas__ActionOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };

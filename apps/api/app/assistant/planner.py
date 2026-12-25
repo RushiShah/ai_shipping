@@ -76,6 +76,8 @@ class RulePlanner:
             return calls[:MAX_CALLS]
 
         places = _places(text)
+        if says(r"\bexceptions?\b|\bopen cases\b"):
+            return [Call("open_exceptions")]
         if says(r"weekly|report|summar|overview|operations|needs? (?:my )?attention"):
             calls.append(Call("operations_summary", {"days": 7} if says(r"week") else {}))
         if says(r"invoice|discrepan|billing|overcharg|unexpected charge"):

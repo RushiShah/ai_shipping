@@ -16,6 +16,7 @@ from app.importexport import router as csv_router
 from app.invoices import router as invoices_router
 from app.limits import BodyLimit
 from app.logging import install_logging
+from app.operations import router as operations_router
 from app.performance import router as performance_router
 from app.pricing import router as pricing_router
 from app.risk import router as risk_router
@@ -59,4 +60,6 @@ api.include_router(invoices_router.shipment_router)
 api.include_router(demo_router.router)
 api.include_router(dashboard_router.router)
 api.include_router(risk_router.router)
+api.include_router(operations_router.router)
+api.include_router(operations_router.actions_router)
 app.include_router(api)
