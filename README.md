@@ -106,6 +106,36 @@ default). It only advises, and never converts currencies.
 Demo rates are **invented** and labelled "Demo rates". An existing database needs
 `cd apps/api && uv run alembic upgrade head`, then "Reset demo data" on the Control Tower.
 
+## Freight invoices
+
+Upload a carrier's invoice under **Freight invoices**, check the figures read from it and
+confirm. The system matches each billed shipment (tracking number, then our reference),
+compares the bill with the shipment's saved expected price and flags what differs: amounts and
+surcharges above what was agreed, weight more than 1% over, repeated or already-billed
+charges, a duplicate invoice, a total that does not add up, and what it cannot check (no saved
+price, or a different currency: nothing is converted). Lower charges and tax are not flagged.
+
+Mark each flag valid, invalid or needing information, then recommend approval or dispute.
+**A second person** decides: whoever corrected, confirmed, matched, judged or recommended
+cannot. Approval records the billed amount, without tax, as the shipment's actual cost; a
+figure a person entered is never overwritten. A disputed invoice gives a summary to send the
+carrier; nothing is paid or sent by the system.
+
+| Role | May |
+|---|---|
+| Organization Administrator | everything, including deciding |
+| Finance / Accounts | upload, correct, judge, recommend |
+| Operations Manager | view |
+
+Only members with access to all projects see invoices. Amounts within the tolerance (1.00 in
+the invoice's currency, set on the Organization page) are not flagged.
+
+Reading is **simulated**: upload `freight-invoice-clean.pdf` for an invoice that agrees, or
+`freight-invoice-problems.pdf` for one that does not, from
+[samples/documents](samples/documents/). An existing database needs
+`cd apps/api && uv run alembic upgrade head`, then "Reset demo data", which also seeds four
+invoices in different states.
+
 ## Demo sign-ins
 
 Password for all of them: `DemoPass!2026` (change it with `DEMO_PASSWORD` before seeding).
