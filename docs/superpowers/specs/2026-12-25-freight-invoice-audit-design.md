@@ -1,6 +1,6 @@
 # Phase 4B design: Freight invoice checking
 
-Status: awaiting approval. Source: PRD §5.6, Journey 4 and the invoice items of the Phase 4 list.
+Status: approved. Source: PRD §5.6, Journey 4 and the invoice items of the Phase 4 list.
 Builds on Phase 4A (rate cards and saved shipment prices) and Phase 2 (documents).
 
 Items marked **(my call)** were not discussed. Please check them.
