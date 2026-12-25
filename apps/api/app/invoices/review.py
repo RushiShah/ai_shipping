@@ -11,7 +11,7 @@ from app.errors import AppError
 from app.identity.deps import Context
 from app.identity.models import User
 from app.invoices import effects, service
-from app.invoices.models import FreightAction, FreightInvoice
+from app.invoices.models import FreightAction, FreightFlag, FreightInvoice
 from app.invoices.schemas import InvoiceDetail, JudgeIn, RecommendIn, ReturnIn, ReviewIn
 
 # Doing any of these makes the decision partly your own work, so someone else must approve.
@@ -77,24 +77,41 @@ def judge(context: Context, invoice_id: UUID, flag_id: UUID, body: JudgeIn) -> I
     flag = next((f for f in service.flags_of(context, invoice) if f.id == flag_id), None)
     if flag is None:
         raise AppError(404, "not_found", "Flag not found. Reload and try again")
-    flag.judgement, flag.note = body.judgement, body.note or None
+    apply_judgement(context, invoice, flag, body.judgement, body.note or None)
+    return _finish(context, invoice_id)
+
+
+def apply_judgement(
+    context: Context,
+    invoice: FreightInvoice,
+    flag: FreightFlag,
+    judgement: str,
+    note: str | None,
+) -> None:
+    flag.judgement, flag.note = judgement, note
     flag.judged_by, flag.judged_at = context.user.id, datetime.now(UTC)
     if invoice.status == "recommended":
         service.reopen(invoice)  # the recommendation was made on the old judgements
     else:
         invoice.version += 1
     service.record(context, invoice, "judged")
-    return _finish(context, invoice_id)
 
 
 def recommend(context: Context, invoice_id: UUID, body: RecommendIn) -> InvoiceDetail:
     _, invoice = service.open_record(context, invoice_id, body.review_version)
+    apply_recommendation(context, invoice, body.action, body.note or None)
+    return _finish(context, invoice_id)
+
+
+def apply_recommendation(
+    context: Context, invoice: FreightInvoice, action: str, note: str | None
+) -> None:
     _require_status(invoice, "in_review")
+    context.db.flush()
     judgements = [f.judgement for f in service.flags_of(context, invoice)]
     if None in judgements:
         raise AppError(409, "unjudged", "Judge every flag first")
-    note = body.note or None
-    if body.action == "approve":
+    if action == "approve":
         if "needs_info" in judgements:
             raise AppError(
                 409, "needs_information", "A flag still needs information before approving"
@@ -104,11 +121,10 @@ def recommend(context: Context, invoice_id: UUID, body: RecommendIn) -> InvoiceD
     elif "valid" not in judgements and not note:
         raise AppError(422, "note_required", "Say what is disputed")
     invoice.status, invoice.version = "recommended", invoice.version + 1
-    invoice.recommendation, invoice.recommendation_note = body.action, note
+    invoice.recommendation, invoice.recommendation_note = action, note
     invoice.recommended_by, invoice.recommended_at = context.user.id, datetime.now(UTC)
     invoice.returned_note = None
     service.record(context, invoice, "recommended", note)
-    return _finish(context, invoice_id)
 
 
 def send_back(context: Context, invoice_id: UUID, body: ReturnIn) -> InvoiceDetail:
@@ -123,6 +139,11 @@ def send_back(context: Context, invoice_id: UUID, body: ReturnIn) -> InvoiceDeta
 def decide(context: Context, invoice_id: UUID, body: ReviewIn) -> InvoiceDetail:
     """Confirm the recommendation, making the invoice approved or disputed."""
     document, invoice = service.open_record(context, invoice_id, body.review_version)
+    apply_decision(context, document, invoice)
+    return _finish(context, invoice_id)
+
+
+def apply_decision(context: Context, document: Document, invoice: FreightInvoice) -> None:
     _require_status(invoice, "recommended")
     if barred(context, document, invoice):
         raise AppError(403, "same_person", "Someone who has not worked on this invoice must decide")
@@ -142,7 +163,6 @@ def decide(context: Context, invoice_id: UUID, body: ReviewIn) -> InvoiceDetail:
     service.record(context, invoice, invoice.status)
     if approving:
         on_approved(context, invoice)
-    return _finish(context, invoice_id)
 
 
 def on_approved(context: Context, invoice: FreightInvoice) -> None:

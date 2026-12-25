@@ -23,7 +23,8 @@ SETS = (
 
 def clear(db: Session, org_id: UUID) -> list[str]:
     """Remove the rows. Returns the storage keys, to delete once that is committed."""
-    keys = list(db.scalars(select(Document.storage_key).where(Document.organization_id == org_id)))
+    in_sets = (Document.organization_id == org_id, Document.set_id.is_not(None))
+    keys = list(db.scalars(select(Document.storage_key).where(*in_sets)))
     db.execute(delete(DocumentSet).where(DocumentSet.organization_id == org_id))
     return keys
 

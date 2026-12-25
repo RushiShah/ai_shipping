@@ -7,7 +7,7 @@ from sqlalchemy import select
 
 from app.config import settings
 from app.db import SessionLocal, set_context
-from app.demo import documents, logistics
+from app.demo import documents, freight, logistics
 from app.identity import service
 from app.identity.models import Membership, Organization, Project, Role, User
 from app.identity.passwords import hash_password
@@ -47,6 +47,7 @@ def run() -> None:
             count, prefix = plan_for(name)
             logistics.seed(db, demo_org_id(name), count, prefix)
             documents.seed(db, demo_org_id(name))
+            freight.seed(db, demo_org_id(name))
             db.commit()
 
 

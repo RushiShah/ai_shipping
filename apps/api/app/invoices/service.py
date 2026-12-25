@@ -361,6 +361,12 @@ def _rebuild(context: Context, invoice: FreightInvoice, data: dict) -> None:
 
 def confirm(context: Context, invoice_id: UUID, body: ConfirmIn) -> InvoiceDetail:
     document = lock(context, invoice_id, body.version)
+    apply_confirm(context, document, body.carrier_id)
+    return _finish(context, document)
+
+
+def apply_confirm(context: Context, document: Document, carrier_id: UUID | None) -> FreightInvoice:
+    """Make the invoice from a locked file's figures, match and check it. Commits nothing."""
     if document.status != "needs_review":
         raise AppError(409, "not_ready", "There is nothing to confirm on this invoice")
     parts = documents.read_parts(context, document)
@@ -370,10 +376,10 @@ def confirm(context: Context, invoice_id: UUID, body: ConfirmIn) -> InvoiceDetai
         )
     data = document.data
     assert data is not None
-    if body.carrier_id:
+    if carrier_id:
         carrier = context.db.scalar(
             select(Carrier).where(
-                Carrier.id == body.carrier_id, Carrier.organization_id == context.org_id
+                Carrier.id == carrier_id, Carrier.organization_id == context.org_id
             )
         )
         if carrier is None:
@@ -412,7 +418,7 @@ def confirm(context: Context, invoice_id: UUID, body: ConfirmIn) -> InvoiceDetai
     _match(context, invoice)
     record(context, invoice, "confirmed")
     run_checks(context, invoice)
-    return _finish(context, document)
+    return invoice
 
 
 def match(context: Context, invoice_id: UUID, row: str, body: MatchIn) -> InvoiceDetail:

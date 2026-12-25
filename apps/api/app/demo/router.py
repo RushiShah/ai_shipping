@@ -6,7 +6,7 @@ from sqlalchemy import func, select
 
 from app.audit import service as audit
 from app.config import settings
-from app.demo import documents, logistics, seed, simulator
+from app.demo import documents, freight, logistics, seed, simulator
 from app.documents import files
 from app.errors import AppError
 from app.identity.deps import Context, require
@@ -53,13 +53,16 @@ def simulate(body: SimulateIn, context: Context = Depends(_demo_organization)) -
 
 @router.post("/reset", status_code=204)
 def reset(context: Context = Depends(_demo_organization)) -> None:
-    old_files = documents.clear(context.db, context.org_id)
+    # Invoices first: they point at the shipments and carriers about to go.
+    old_files = freight.clear(context.db, context.org_id)
+    old_files += documents.clear(context.db, context.org_id)
     logistics.clear(context.db, context.org_id)
     organization = context.db.get_one(Organization, context.org_id)
     name = next((n for n in seed.ORGANIZATIONS if seed.demo_org_id(n) == organization.id), "")
     count, prefix = seed.plan_for(name)
     logistics.seed(context.db, context.org_id, count, prefix)
     documents.seed(context.db, context.org_id)
+    freight.seed(context.db, context.org_id)
     audit.log(context, "reset", "demo", None)
     context.db.commit()
     for key in old_files:  # after the commit, so a failed reset keeps them

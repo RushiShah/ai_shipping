@@ -181,8 +181,12 @@ def _text(line: str) -> str:
 
 
 def build(name: str) -> bytes:
-    """A one-page PDF listing the sample's contents."""
-    shown = "".join(f"({_text(line)}) '\n" for line in _lines(name, SAMPLES[name].data))
+    return render(name, SAMPLES[name].data)
+
+
+def render(name: str, data: dict) -> bytes:
+    """A one-page PDF listing the contents."""
+    shown = "".join(f"({_text(line)}) '\n" for line in _lines(name, data))
     stream = f"BT /F1 9 Tf 14 TL 40 800 Td\n{shown}ET".encode()
     objects = [
         b"<< /Type /Catalog /Pages 2 0 R >>",
