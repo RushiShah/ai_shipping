@@ -245,3 +245,12 @@ def test_a_project_limited_admin_does_not_count_as_the_remaining_admin(client, o
     ):
         r = client.patch(url, json=body)
         assert r.status_code == 409 and code(r) == "last_admin", body
+
+
+def test_freight_tolerance_setting(client, org):
+    assert client.get(f"{API}/organization").json()["freight_tolerance"] == "1.00"
+    changed = client.patch(f"{API}/organization", json={"freight_tolerance": "2.50"})
+    assert changed.json()["freight_tolerance"] == "2.50"
+    assert client.get(f"{API}/organization").json()["freight_tolerance"] == "2.50"
+    bad = client.patch(f"{API}/organization", json={"freight_tolerance": "-1"})
+    assert bad.status_code == 422

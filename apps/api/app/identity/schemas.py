@@ -1,3 +1,4 @@
+from decimal import Decimal
 from typing import Annotated, Literal
 from uuid import UUID
 
@@ -52,6 +53,7 @@ class Me(Schema):
     organizations: list[OrganizationRef]
     organization: OrganizationRef | None
     permissions: list[str]
+    all_projects: bool  # false for members limited to some projects
     is_demo: bool
     csrf_token: str
 
@@ -127,6 +129,9 @@ class ProjectUpdateIn(Schema):
 CarrierPriority = Literal["cost", "speed", "reliability"]
 
 
+Tolerance = Annotated[Decimal, Field(ge=0, max_digits=12, decimal_places=2)]
+
+
 class OrganizationOut(Schema):
     id: UUID
     name: str
@@ -134,6 +139,7 @@ class OrganizationOut(Schema):
     is_demo: bool
     stale_hours: dict[Mode, int]
     carrier_priority: CarrierPriority
+    freight_tolerance: str  # in the currency of the invoice being checked
 
 
 class OrganizationUpdateIn(Schema):
@@ -141,3 +147,4 @@ class OrganizationUpdateIn(Schema):
     duplicate_tracking: DuplicatePolicy | None = None
     stale_hours: dict[Mode, StaleHours] | None = None
     carrier_priority: CarrierPriority | None = None
+    freight_tolerance: Tolerance | None = None

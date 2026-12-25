@@ -31,7 +31,8 @@ class DocumentSet(TenantRow, Base):
 
 class Document(TenantRow, Base):
     __tablename__ = "documents"
-    set_id: Mapped[UUID]
+    # A freight invoice belongs to no set; the database enforces exactly that.
+    set_id: Mapped[UUID | None]
     filename: Mapped[str]
     content_type: Mapped[str]
     size_bytes: Mapped[int]

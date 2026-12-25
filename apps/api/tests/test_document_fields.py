@@ -72,3 +72,23 @@ def test_low_confidence_clears_when_edited_or_ticked():
     assert fields.unchecked(edited, confidence, [], original) == low[1:]
     removed = complete_invoice(items=[])
     assert fields.unchecked(removed, confidence, [], original) == low[:1]
+
+
+FREIGHT = "freight_invoice"
+
+
+def test_freight_clean_and_missing():
+    data = fields.clean(
+        FREIGHT,
+        {"total": "-1", "charges": [{"id": "c1", "name": "Fuel", "amount": "5", "kind": "tax"}]},
+    )
+    assert data["total"] is None and data["charges"][0]["kind"] is None
+    assert fields.missing(FREIGHT, data) == [
+        "invoice_number",
+        "invoice_date",
+        "carrier_name",
+        "currency",
+        "total",
+        "charges.c1.kind",
+    ]
+    assert "charges" in fields.missing(FREIGHT, fields.clean(FREIGHT, {"charges": []}))

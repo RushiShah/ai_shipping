@@ -33,6 +33,7 @@ Quantity = Annotated[Annotated[int, Field(ge=1, le=1_000_000_000)] | None, _BLAN
 Count = Annotated[Annotated[int, Field(ge=1, le=100_000)] | None, _BLANK]
 WeightUnit = Annotated[Literal["kg", "lb"] | None, _BLANK]
 DimensionUnit = Annotated[Literal["cm", "in"] | None, _BLANK]
+ChargeKind = Annotated[Literal["freight", "surcharge"] | None, _BLANK]
 
 
 class _Model(BaseModel):
@@ -66,6 +67,20 @@ class Package(_Row):
     dimension_unit: DimensionUnit = None
 
 
+class BilledShipment(_Row):
+    tracking_number: Word = None
+    reference: Word = None
+    billed_weight: Weight = None
+    weight_unit: WeightUnit = None
+
+
+class Charge(_Row):
+    shipment: Word = None  # the id of a shipments row; empty for a charge on the whole invoice
+    name: Word = None
+    amount: Money = None
+    kind: ChargeKind = None
+
+
 class InvoiceData(_Model):
     invoice_number: Word = None
     invoice_date: Day = None
@@ -97,13 +112,28 @@ class PackingListData(_Model):
     packages: list[Package] = Field([], max_length=MAX_ROWS)
 
 
+class FreightData(_Model):
+    """A carrier's bill to us."""
+
+    invoice_number: Word = None
+    invoice_date: Day = None
+    carrier_name: Word = None
+    currency: CurrencyCode = None
+    tax: Money = None
+    total: Money = None
+    shipments: list[BilledShipment] = Field([], max_length=MAX_ROWS)
+    charges: list[Charge] = Field([], max_length=MAX_ROWS)
+
+
 MODELS: dict[str, type[_Model]] = {
     "commercial_invoice": InvoiceData,
     "packing_list": PackingListData,
+    "freight_invoice": FreightData,
 }
 ROWS: dict[str, dict[str, type[_Row]]] = {
     "commercial_invoice": {"items": InvoiceItem},
     "packing_list": {"items": PackingItem, "packages": Package},
+    "freight_invoice": {"shipments": BilledShipment, "charges": Charge},
 }
 
 _MANDATORY = {
@@ -116,10 +146,18 @@ _MANDATORY = {
         "total_value",
     ),
     "packing_list": ("consignee_name",),
+    "freight_invoice": (
+        "invoice_number",
+        "invoice_date",
+        "carrier_name",
+        "currency",
+        "total",
+    ),
 }
 _MANDATORY_ROWS: dict[str, dict[str, tuple[str, ...]]] = {
     "commercial_invoice": {"items": ("description", "quantity")},
     "packing_list": {"packages": ("count", "weight", "weight_unit")},
+    "freight_invoice": {"charges": ("name", "amount", "kind")},
 }
 
 

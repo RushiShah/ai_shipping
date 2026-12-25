@@ -10,6 +10,7 @@ _ACTIONS: dict[str, tuple[str, ...]] = {
     "shipments": ("view", "create", "update", "delete", "cancel", "export"),
     "dashboard": ("view",),
     "documents": ("view", "create", "update", "delete"),
+    "invoices": ("view", "create", "update", "approve"),
     "demo": ("execute",),
 }
 
@@ -29,6 +30,7 @@ ROLE_TEMPLATES: dict[str, frozenset[str]] = {
         _module("shipments")
         | _module("documents")
         | _READ
+        | {"invoices:view"}
         | {"carriers:create", "carriers:update", "users:view", "organization:view", "audit:view"}
     ),
     "operator": frozenset(
@@ -36,7 +38,11 @@ ROLE_TEMPLATES: dict[str, frozenset[str]] = {
         | _REVIEW
         | {"shipments:view", "shipments:create", "shipments:update", "shipments:export"}
     ),
-    "finance": frozenset(_READ | {"shipments:view", "shipments:export"}),
+    "finance": frozenset(
+        _READ
+        | {"shipments:view", "shipments:export"}
+        | {"invoices:view", "invoices:create", "invoices:update"}
+    ),
     "compliance": frozenset(_READ | _REVIEW | {"shipments:view", "shipments:export"}),
     "viewer": frozenset(_READ | {"shipments:view"}),
 }

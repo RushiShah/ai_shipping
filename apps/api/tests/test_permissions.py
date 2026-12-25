@@ -2,6 +2,8 @@ from uuid import uuid4
 
 import pytest
 
+from app.errors import AppError
+from app.identity.deps import Context, require_invoices
 from app.identity.permissions import ROLE_TEMPLATES
 from tests import factories
 from tests.helpers import API, code, login
@@ -90,3 +92,31 @@ def test_document_permissions_match_the_design():
     assert held("org_admin") == held("ops_manager") == everything
     assert held("operator") == held("compliance") == everything - {"documents:delete"}
     assert held("finance") == held("viewer") == {"documents:view"}
+
+
+def test_invoice_permissions_match_the_design():
+    def held(template):
+        return {p for p in ROLE_TEMPLATES[template] if p.startswith("invoices:")}
+
+    assert held("org_admin") == {f"invoices:{a}" for a in ("view", "create", "update", "approve")}
+    assert held("finance") == {"invoices:view", "invoices:create", "invoices:update"}
+    assert held("ops_manager") == {"invoices:view"}
+    assert held("operator") == held("compliance") == held("viewer") == set()
+
+
+def test_invoices_need_access_to_every_project(client):
+    org = factories.make_org("Org A")
+    factories.make_user(org, "finance", email="f@example.com")
+    assert login(client, "f@example.com")["all_projects"] is True
+
+    def context(project_ids):
+        return Context(None, None, None, None, frozenset({"invoices:view"}), project_ids)
+
+    assert require_invoices("view")(context(None)).project_ids is None
+    with pytest.raises(AppError) as refused:
+        require_invoices("view")(context(frozenset({uuid4()})))
+    assert refused.value.status == 403
+
+    project = client.get(f"{API}/projects").json()["items"][0]["id"]
+    factories.limit_to_projects(org, "f@example.com", [project])
+    assert client.get(f"{API}/auth/me").json()["all_projects"] is False

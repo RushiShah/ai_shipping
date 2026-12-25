@@ -119,6 +119,8 @@ class ShipmentCost(ShipmentChild, Base):
     kind: Mapped[str] = mapped_column(String(10))  # quoted | estimated | actual
     amount: Mapped[Decimal] = mapped_column(Money)
     currency: Mapped[str] = mapped_column(String(3))
+    # 'invoice': recorded by approving freight invoices, and only that is ever overwritten.
+    source: Mapped[str] = mapped_column(String(10), default="manual", server_default="manual")
     __table_args__ = (
         UniqueConstraint("shipment_id", "kind", "currency"),
         same_org("shipment_id", "shipments"),

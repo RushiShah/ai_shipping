@@ -76,3 +76,16 @@ def require(permission: str) -> Callable[..., Context]:
         return context
 
     return dependency
+
+
+def require_invoices(action: str) -> Callable[..., Context]:
+    """An invoice can bill any project's shipments, so it needs access to all of them."""
+    allowed = require(f"invoices:{action}")
+
+    def dependency(context: Context = Depends(current_context)) -> Context:
+        allowed(context)
+        if context.project_ids is not None:
+            raise AppError(403, "forbidden", "Invoices need access to all projects")
+        return context
+
+    return dependency

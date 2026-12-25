@@ -33,12 +33,14 @@ def _build_me(db: Session, record: SessionRecord) -> Me:
     organizations = repository.user_organizations(user.id)
     organization: Organization | None = None
     permissions: frozenset[str] = frozenset()
+    all_projects = False
     if record.organization_id is not None:
         set_context(db, org_id=record.organization_id)
         membership = repository.membership_for(db, record.organization_id, user.id)
         if membership is not None and membership.is_active:
             organization = db.get(Organization, record.organization_id)
             permissions = repository.role_permissions(db, membership.role_id)
+            all_projects = membership.all_projects
     return Me(
         user=UserRef.model_validate(user),
         organizations=[OrganizationRef(id=o.id, name=o.name) for o in organizations],
@@ -46,6 +48,7 @@ def _build_me(db: Session, record: SessionRecord) -> Me:
         if organization
         else None,
         permissions=sorted(permissions),
+        all_projects=all_projects,
         is_demo=bool(organization and organization.settings.get("is_demo")),
         csrf_token=record.csrf_token,
     )
