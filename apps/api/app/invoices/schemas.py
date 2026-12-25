@@ -1,14 +1,69 @@
 from datetime import datetime
+from decimal import Decimal
 from typing import Any
 from uuid import UUID
 
-from app.documents.schemas import ChangeOut
+from app.documents.schemas import ChangeOut, VersionIn
 from app.identity.schemas import Schema
 
 
 class InvoiceUploadOut(Schema):
     id: UUID
     duplicate: bool  # the same file is already among the freight invoices
+
+
+class CarrierRef(Schema):
+    id: UUID
+    name: str
+
+
+class ShipmentRef(Schema):
+    id: UUID
+    reference: str
+
+
+class LineOut(Schema):
+    row: str
+    name: str
+    kind: str
+    amount: Decimal
+
+
+class SectionOut(Schema):
+    row: str
+    tracking_number: str | None
+    reference: str | None
+    shipment: ShipmentRef | None
+    billed: Decimal  # this section's charges
+    # On a shipment's first section only: the agreed total, and everything billed against it.
+    expected: Decimal | None
+    difference: Decimal | None
+    lines: list[LineOut]
+
+
+class FlagOut(Schema):
+    id: UUID
+    kind: str
+    section_row: str | None
+    line_row: str | None
+    billed: Decimal | None
+    expected: Decimal | None
+    message: str
+    judgement: str | None
+    note: str | None
+    judged_by: str | None
+
+
+class ConfirmIn(VersionIn):
+    carrier_id: UUID | None = None  # for a name the system does not recognise
+
+
+class ReviewIn(Schema):
+    review_version: int
+
+
+class MatchIn(ReviewIn):
+    shipment_id: UUID | None  # None: bill no shipment
 
 
 class InvoiceDetail(Schema):
@@ -28,3 +83,12 @@ class InvoiceDetail(Schema):
     unchecked: list[str]
     changes: list[ChangeOut]
     simulated: bool = True  # no real extraction service is connected
+    # From here on: empty until the invoice has been confirmed.
+    carrier: CarrierRef | None = None
+    invoice_number: str | None = None
+    currency: str | None = None
+    tax: Decimal | None = None
+    total: Decimal | None = None
+    sections: list[SectionOut] = []
+    loose: list[LineOut] = []
+    flags: list[FlagOut] = []

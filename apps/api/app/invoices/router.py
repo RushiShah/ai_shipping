@@ -7,7 +7,13 @@ from app.documents import files
 from app.documents.schemas import EditIn, VersionIn
 from app.identity.deps import Context, require_invoices
 from app.invoices import service
-from app.invoices.schemas import InvoiceDetail, InvoiceUploadOut
+from app.invoices.schemas import (
+    ConfirmIn,
+    InvoiceDetail,
+    InvoiceUploadOut,
+    MatchIn,
+    ReviewIn,
+)
 
 router = APIRouter(prefix="/freight-invoices", tags=["freight invoices"])
 
@@ -67,3 +73,24 @@ def retry_invoice(
 @router.delete("/{invoice_id}", status_code=204)
 def delete_invoice(invoice_id: UUID, context: Context = Depends(update)) -> None:
     service.remove(context, invoice_id)
+
+
+@router.post("/{invoice_id}/confirm")
+def confirm_invoice(
+    invoice_id: UUID, body: ConfirmIn, context: Context = Depends(update)
+) -> InvoiceDetail:
+    return service.confirm(context, invoice_id, body)
+
+
+@router.post("/{invoice_id}/sections/{row}/match")
+def match_section(
+    invoice_id: UUID, row: str, body: MatchIn, context: Context = Depends(update)
+) -> InvoiceDetail:
+    return service.match(context, invoice_id, row, body)
+
+
+@router.post("/{invoice_id}/recheck")
+def recheck_invoice(
+    invoice_id: UUID, body: ReviewIn, context: Context = Depends(update)
+) -> InvoiceDetail:
+    return service.recheck(context, invoice_id, body)

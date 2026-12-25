@@ -59,6 +59,7 @@ class FreightSection(_OfInvoice, Base):
     shipment_id: Mapped[UUID | None] = mapped_column(index=True)
     manual: Mapped[bool] = mapped_column(default=False)  # a person chose the shipment
     problem: Mapped[str | None] = mapped_column(String(10))  # 'ambiguous'
+    expected: Mapped[Decimal | None] = mapped_column(Money)  # the agreed total, when checked
     __table_args__ = (
         UniqueConstraint("id", "organization_id"),
         same_org("invoice_id", "freight_invoices"),

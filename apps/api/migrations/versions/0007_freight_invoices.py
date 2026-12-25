@@ -63,6 +63,7 @@ CREATE TABLE freight_sections (
     shipment_id UUID,
     manual BOOLEAN NOT NULL,
     problem VARCHAR(10),
+    expected NUMERIC(14, 2),
     FOREIGN KEY(shipment_id, organization_id) REFERENCES shipments (id, organization_id),
 {_OF_INVOICE}
 );

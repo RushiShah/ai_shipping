@@ -302,11 +302,12 @@ def missing_reason(db: Session, shipment: Shipment) -> str | None:
 
 
 def is_superseded(db: Session, shipment_id: UUID) -> bool:
-    latest = _latest(db, shipment_id)
+    latest = latest_price(db, shipment_id)
     return latest is not None and latest.superseded
 
 
-def _latest(db: Session, shipment_id: UUID) -> ShipmentPrice | None:
+def latest_price(db: Session, shipment_id: UUID) -> ShipmentPrice | None:
+    """The newest saved price, whether or not it still applies."""
     return db.scalar(
         select(ShipmentPrice)
         .where(ShipmentPrice.shipment_id == shipment_id)
@@ -320,7 +321,7 @@ def reprice(db: Session, shipment: Shipment, *, reason: str, actor_id: UUID | No
     db.flush()
     card, packages, missing = _find(db, shipment)
     if card is None:
-        latest = _latest(db, shipment.id)
+        latest = latest_price(db, shipment.id)
         if latest and awaiting_pickup(db, shipment):
             latest.superseded = True
         return missing
@@ -329,7 +330,7 @@ def reprice(db: Session, shipment: Shipment, *, reason: str, actor_id: UUID | No
         select(RateCard.id).where(RateCard.id == card.id).with_for_update(read=True, key_share=True)
     )
     row = price_row(shipment, card, packages, reason=reason, actor_id=actor_id)
-    latest = _latest(db, shipment.id)
+    latest = latest_price(db, shipment.id)
     if (
         latest
         and not latest.superseded
