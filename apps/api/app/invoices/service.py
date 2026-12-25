@@ -219,7 +219,8 @@ def _others(context: Context, invoice: FreightInvoice, shipment_ids: list[UUID])
         .where(*others, FreightSection.shipment_id.in_(shipment_ids))
         .order_by(FreightInvoice.created_at.desc())
     )
-    return rules.Others(bool(duplicate), {(s, key): number for s, key, number in rows})
+    billed = {(s, key): number for s, key, number in rows if s is not None}
+    return rules.Others(bool(duplicate), billed)
 
 
 def findings(context: Context, invoice: FreightInvoice) -> list[rules.Finding]:
@@ -289,7 +290,7 @@ def run_checks(context: Context, invoice: FreightInvoice) -> None:
     for section in sections:
         price = _price_facts(context, section.shipment_id) if section.shipment_id in found else None
         usable = price is not None and price.currency == invoice.currency
-        section.expected = sum(x[2] for x in price.lines) if price and usable else None
+        section.expected = sum((x[2] for x in price.lines), ZERO) if price and usable else None
     context.db.flush()
 
 
@@ -453,7 +454,9 @@ def _figures(context: Context, invoice: FreightInvoice) -> dict:
     carrier = context.db.get_one(Carrier, invoice.carrier_id)
     sections, lines = sections_of(context, invoice), lines_of(context, invoice)
     found = _shipments(context, sections)
-    billed = {s.id: sum((x.amount for x in lines if x.section_id == s.id), ZERO) for s in sections}
+    billed: dict[UUID, Decimal] = {
+        s.id: sum((x.amount for x in lines if x.section_id == s.id), ZERO) for s in sections
+    }
     out, shown = [], set()
     for s in sections:
         shipment = found.get(s.shipment_id) if s.shipment_id else None
@@ -496,7 +499,7 @@ def _figures(context: Context, invoice: FreightInvoice) -> dict:
         "flags": [
             FlagOut(
                 **{name: getattr(f, name) for name in FlagOut.model_fields if name != "judged_by"},
-                judged_by=names.get(f.judged_by),
+                judged_by=names.get(f.judged_by) if f.judged_by else None,
             )
             for f in flags
         ],
