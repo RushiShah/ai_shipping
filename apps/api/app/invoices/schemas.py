@@ -1,7 +1,9 @@
 from datetime import datetime
 from decimal import Decimal
-from typing import Any
+from typing import Annotated, Any, Literal
 from uuid import UUID
+
+from pydantic import StringConstraints
 
 from app.documents.schemas import ChangeOut, VersionIn
 from app.identity.schemas import Schema
@@ -66,6 +68,23 @@ class MatchIn(ReviewIn):
     shipment_id: UUID | None  # None: bill no shipment
 
 
+Note = Annotated[str, StringConstraints(strip_whitespace=True, max_length=1000)]
+
+
+class JudgeIn(ReviewIn):
+    judgement: Literal["valid", "invalid", "needs_info"]
+    note: Note | None = None
+
+
+class RecommendIn(ReviewIn):
+    action: Literal["approve", "dispute"]
+    note: Note | None = None
+
+
+class ReturnIn(ReviewIn):
+    note: Annotated[Note, StringConstraints(min_length=1)]
+
+
 class InvoiceDetail(Schema):
     id: UUID
     filename: str
@@ -92,3 +111,11 @@ class InvoiceDetail(Schema):
     sections: list[SectionOut] = []
     loose: list[LineOut] = []
     flags: list[FlagOut] = []
+    recommendation: str | None = None
+    recommendation_note: str | None = None
+    recommended_by: str | None = None
+    returned_note: str | None = None
+    decided_by: str | None = None
+    decided_at: datetime | None = None
+    can_decide: bool = False  # recommended, and the caller may be the second person
+    dispute_summary: str | None = None

@@ -6,12 +6,15 @@ from fastapi import APIRouter, Depends, Response, UploadFile
 from app.documents import files
 from app.documents.schemas import EditIn, VersionIn
 from app.identity.deps import Context, require_invoices
-from app.invoices import service
+from app.invoices import review, service
 from app.invoices.schemas import (
     ConfirmIn,
     InvoiceDetail,
     InvoiceUploadOut,
+    JudgeIn,
     MatchIn,
+    RecommendIn,
+    ReturnIn,
     ReviewIn,
 )
 
@@ -20,6 +23,7 @@ router = APIRouter(prefix="/freight-invoices", tags=["freight invoices"])
 view = require_invoices("view")
 create = require_invoices("create")
 update = require_invoices("update")
+approve = require_invoices("approve")
 
 
 @router.post("", status_code=201)
@@ -94,3 +98,31 @@ def recheck_invoice(
     invoice_id: UUID, body: ReviewIn, context: Context = Depends(update)
 ) -> InvoiceDetail:
     return service.recheck(context, invoice_id, body)
+
+
+@router.post("/{invoice_id}/flags/{flag_id}")
+def judge_flag(
+    invoice_id: UUID, flag_id: UUID, body: JudgeIn, context: Context = Depends(update)
+) -> InvoiceDetail:
+    return review.judge(context, invoice_id, flag_id, body)
+
+
+@router.post("/{invoice_id}/recommend")
+def recommend_invoice(
+    invoice_id: UUID, body: RecommendIn, context: Context = Depends(update)
+) -> InvoiceDetail:
+    return review.recommend(context, invoice_id, body)
+
+
+@router.post("/{invoice_id}/return")
+def send_back(
+    invoice_id: UUID, body: ReturnIn, context: Context = Depends(approve)
+) -> InvoiceDetail:
+    return review.send_back(context, invoice_id, body)
+
+
+@router.post("/{invoice_id}/decide")
+def decide_invoice(
+    invoice_id: UUID, body: ReviewIn, context: Context = Depends(approve)
+) -> InvoiceDetail:
+    return review.decide(context, invoice_id, body)

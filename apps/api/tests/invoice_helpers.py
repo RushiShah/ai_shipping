@@ -100,10 +100,10 @@ def confirm(client, invoice_id: str, **body) -> dict:
     return response.json()
 
 
-def review_act(client, invoice: dict, action: str, **body):
+def review_act(client, invoice: dict, path: str, **body):
     """An action on the confirmed invoice: it carries the invoice's version."""
     body = {"review_version": invoice["review_version"], **body}
-    return client.post(f"{URL}/{invoice['id']}/{action}", json=body)
+    return client.post(f"{URL}/{invoice['id']}/{path}", json=body)
 
 
 def kinds(invoice: dict) -> set[str]:

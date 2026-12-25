@@ -129,7 +129,7 @@ def reopen(invoice: FreightInvoice) -> None:
     """Something it was judged on changed: it goes back to review."""
     invoice.status = "in_review"
     invoice.version += 1
-    invoice.recommendation = invoice.recommendation_note = invoice.returned_note = None
+    invoice.recommendation = invoice.recommendation_note = None
     invoice.recommended_by = invoice.recommended_at = None
 
 
@@ -506,6 +506,23 @@ def _figures(context: Context, invoice: FreightInvoice) -> dict:
     }
 
 
+def _review(context: Context, document: Document, invoice: FreightInvoice) -> dict:
+    from app.invoices import review  # review builds on this module
+
+    recommender, decider = review.names(context, invoice.recommended_by, invoice.decided_by)
+    disputed = invoice.status == "disputed"
+    return {
+        "recommendation": invoice.recommendation,
+        "recommendation_note": invoice.recommendation_note,
+        "recommended_by": recommender,
+        "returned_note": invoice.returned_note,
+        "decided_by": decider,
+        "decided_at": invoice.decided_at,
+        "can_decide": review.can_decide(context, document, invoice),
+        "dispute_summary": review.dispute_summary(context, invoice) if disputed else None,
+    }
+
+
 def detail(context: Context, invoice_id: UUID) -> InvoiceDetail:
     context.db.flush()
     document = load(context, invoice_id)
@@ -521,6 +538,7 @@ def detail(context: Context, invoice_id: UUID) -> InvoiceDetail:
         version=document.version,
         review_version=invoice.version if invoice else None,
         **(_figures(context, invoice) if invoice else {}),
+        **(_review(context, document, invoice) if invoice else {}),
         **documents.read_parts(context, document),
     )
 

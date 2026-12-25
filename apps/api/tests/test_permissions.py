@@ -63,6 +63,22 @@ ENDPOINTS = [
     ("get", "/shipments/export", None, "shipments:export"),
     ("get", "/shipments/import-template", None, "shipments:create"),
     ("post", "/shipments/import", {}, "shipments:create"),
+    ("get", f"/freight-invoices/{X}", None, "invoices:view"),
+    ("post", f"/freight-invoices/{X}/confirm", {"version": 1}, "invoices:update"),
+    ("post", f"/freight-invoices/{X}/recheck", {"review_version": 1}, "invoices:update"),
+    (
+        "post",
+        f"/freight-invoices/{X}/recommend",
+        {"review_version": 1, "action": "approve"},
+        "invoices:update",
+    ),
+    (
+        "post",
+        f"/freight-invoices/{X}/return",
+        {"review_version": 1, "note": "n"},
+        "invoices:approve",
+    ),
+    ("post", f"/freight-invoices/{X}/decide", {"review_version": 1}, "invoices:approve"),
 ]
 
 
