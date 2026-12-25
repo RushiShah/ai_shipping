@@ -8,7 +8,7 @@ export default function AssistantPage() {
   return (
     <Require permission="assistant:use" title="AI Command Center">
       <Badge variant="secondary" className="mb-4">
-        Simulated AI: a rule-based planner picks the lookups
+        Answers come from your records. Each one says how its lookups were chosen
       </Badge>
       <Assistant />
     </Require>

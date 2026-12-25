@@ -13,6 +13,7 @@ os.environ["WORKER_DATABASE_URL"] = (
 os.environ["DOCUMENT_STORAGE_DIR"] = tempfile.mkdtemp(prefix="documents-test-")
 os.environ["ENV"] = "test"
 os.environ["DEMO_SHIPMENTS"] = "40"
+os.environ["REQUESTS_PER_MINUTE"] = "0"  # its own test turns the limit on
 
 import pytest  # noqa: E402
 from fastapi.testclient import TestClient  # noqa: E402

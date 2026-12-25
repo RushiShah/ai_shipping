@@ -8,10 +8,12 @@ from datetime import UTC, datetime, timedelta
 from typing import Any
 from uuid import UUID
 
+import anthropic
 from pydantic import ValidationError
 from sqlalchemy import delete, func, select, text
 
 from app.assistant import tools
+from app.assistant.llm_planner import ClaudePlanner, PlanUnavailable
 from app.assistant.models import Conversation, Message, ToolRun
 from app.assistant.planner import MAX_CALLS, Call, Planner, RulePlanner
 from app.assistant.schemas import (
@@ -30,7 +32,26 @@ from app.pagination import Page, PageParams, paginate
 
 log = logging.getLogger("app.assistant")
 
-planner: Planner = RulePlanner()
+
+def _configured() -> Planner:
+    if settings.assistant_planner != "claude":
+        return RulePlanner()
+    key = settings.anthropic_api_key or None  # otherwise the SDK looks for its own credentials
+    client = anthropic.Anthropic(api_key=key, timeout=20.0, max_retries=1)
+    return ClaudePlanner(client, settings.assistant_model)
+
+
+planner: Planner = _configured()
+
+
+def _plan(question: str, focus: str | None) -> tuple[list[Call], str]:
+    """The calls, and who chose them. Without the model, the rules still answer."""
+    try:
+        return planner.plan(question, focus), planner.name
+    except PlanUnavailable:
+        rules = RulePlanner()
+        return rules.plan(question, focus), f"{rules.name}: the language model was unavailable"
+
 
 SUGGESTIONS = [
     "Show shipments likely to be delayed this week",
@@ -147,7 +168,9 @@ def ask(context: Context, question: str, conversation_id: UUID | None) -> AskOut
     if conversation_id:
         _load(context, conversation_id)
         focus = _focus(context, conversation_id)
-    calls = [c for c in planner.plan(question, focus) if c.tool in tools.REGISTRY][:MAX_CALLS]
+    context.db.commit()  # no transaction is held while a planner thinks
+    chosen, chosen_by = _plan(question, focus)
+    calls = [c for c in chosen if c.tool in tools.REGISTRY][:MAX_CALLS]
     context.db.commit()  # tools get transactions of their own
 
     runs, sections = [], []
@@ -158,7 +181,7 @@ def ask(context: Context, question: str, conversation_id: UUID | None) -> AskOut
         if result and result.focus:
             focus = result.focus
 
-    limitations = [f"Tools were chosen by {planner.name}."]
+    limitations = [f"Tools were chosen by {chosen_by}."]
     if not calls:
         limitations.append("I could not tell what to look up from that question.")
     answer = {

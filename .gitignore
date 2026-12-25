@@ -11,3 +11,5 @@ playwright-report/
 .mypy_cache/
 .ruff_cache/
 var/
+backups/
+infrastructure/production.env
