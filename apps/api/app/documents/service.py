@@ -81,6 +81,12 @@ def load(context: Context, document_id: UUID, *, lock: bool = False) -> Document
     return document
 
 
+def set_of(document: Document) -> UUID:
+    """Documents screens only ever load documents that are in a set (see `list_query`)."""
+    assert document.set_id is not None
+    return document.set_id
+
+
 def linked_shipment(context: Context, document_set: DocumentSet) -> Shipment | None:
     """The set's shipment. A deleted one counts as none."""
     if document_set.shipment_id is None:
@@ -134,7 +140,7 @@ def detail(context: Context, document_id: UUID) -> DocumentDetail:
     db = context.db
     db.flush()
     document = load(context, document_id)
-    project_id = load_set(context, document.set_id).project_id
+    project_id = load_set(context, set_of(document)).project_id
     _, confidence, pages = _reading(context, document)
     missing, unchecked = _attention(context, document)
     changes = db.execute(
@@ -160,7 +166,7 @@ def detail(context: Context, document_id: UUID) -> DocumentDetail:
 
 def _lock(context: Context, document_id: UUID, version: int) -> Document:
     """The document, locked after its set, if the caller saw its latest state."""
-    set_id = load(context, document_id).set_id
+    set_id = set_of(load(context, document_id))
     load_set(context, set_id, lock=True)
     document = load(context, document_id, lock=True)
     if document.version != version:
@@ -365,7 +371,7 @@ def _require_unlinked(context: Context, document_set: DocumentSet) -> None:
 
 def move(context: Context, document_id: UUID, body: MoveIn) -> DocumentDetail:
     db = context.db
-    source_id = load(context, document_id).set_id
+    source_id = set_of(load(context, document_id))
     wanted = {source_id} if body.set_id is None else {source_id, body.set_id}
     # In a fixed order, so two moves in opposite directions cannot deadlock.
     sets = {set_id: load_set(context, set_id, lock=True) for set_id in sorted(wanted)}
@@ -488,7 +494,7 @@ def file_of(context: Context, document_id: UUID) -> tuple[Document, bytes]:
 
 def remove(context: Context, document_id: UUID) -> None:
     db = context.db
-    set_id = load(context, document_id).set_id
+    set_id = set_of(load(context, document_id))
     # The set first, then the document: every writer locks in this order.
     document_set = load_set(context, set_id, lock=True)
     document = load(context, document_id, lock=True)
