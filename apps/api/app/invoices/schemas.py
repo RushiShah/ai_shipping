@@ -105,6 +105,13 @@ class ReturnIn(ReviewIn):
     note: Annotated[Note, StringConstraints(min_length=1)]
 
 
+class ActionOut(Schema):
+    action: str
+    by: str | None
+    note: str | None
+    at: datetime
+
+
 class InvoiceDetail(Schema):
     id: UUID
     filename: str
@@ -137,5 +144,6 @@ class InvoiceDetail(Schema):
     returned_note: str | None = None
     decided_by: str | None = None
     decided_at: datetime | None = None
+    actions: list[ActionOut] = []
     can_decide: bool = False  # recommended, and the caller may be the second person
     dispute_summary: str | None = None

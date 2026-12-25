@@ -1184,6 +1184,20 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /** ActionOut */
+        ActionOut: {
+            /** Action */
+            action: string;
+            /** By */
+            by: string | null;
+            /** Note */
+            note: string | null;
+            /**
+             * At
+             * Format: date-time
+             */
+            at: string;
+        };
         /** AddressIn */
         AddressIn: {
             /**
@@ -1567,6 +1581,8 @@ export interface components {
         };
         /** CostsIn */
         CostsIn: {
+            /** Version */
+            version: number;
             /** Costs */
             costs: components["schemas"]["CostIn-Input"][];
         };
@@ -1968,6 +1984,11 @@ export interface components {
             decided_by?: string | null;
             /** Decided At */
             decided_at?: string | null;
+            /**
+             * Actions
+             * @default []
+             */
+            actions: components["schemas"]["ActionOut"][];
             /**
              * Can Decide
              * @default false

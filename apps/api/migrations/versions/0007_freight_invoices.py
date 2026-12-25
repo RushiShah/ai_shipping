@@ -32,6 +32,7 @@ CREATE TABLE freight_invoices (
     carrier_id UUID NOT NULL,
     invoice_number VARCHAR NOT NULL,
     number_key VARCHAR NOT NULL,
+    carrier_name VARCHAR NOT NULL,
     invoice_date DATE NOT NULL,
     currency VARCHAR(3) NOT NULL,
     tax NUMERIC(14, 2),

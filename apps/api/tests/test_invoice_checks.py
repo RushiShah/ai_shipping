@@ -1,10 +1,12 @@
+import threading
 from uuid import UUID
 
 from sqlalchemy import select
 
 from app.db import SessionLocal, set_context
 from app.documents import samples
-from app.invoices.models import FreightFlag
+from app.invoices import service as invoices
+from app.invoices.models import FreightFlag, FreightInvoice
 from tests import factories
 from tests.helpers import API, code, login
 from tests.invoice_helpers import (
@@ -200,3 +202,78 @@ def test_already_billed_across_invoices(ctx, monkeypatch):
     same = confirmed_sample(ctx, monkeypatch, "c.pdf", number="ntc 2001", tax="0.00")
     assert kinds(same) == {"duplicate_invoice", "already_billed"}
     assert ctx.client.get(f"{URL}/{UUID(int=0)}").status_code == 404
+
+
+def test_two_invoices_of_one_carrier_confirmed_at_once(ctx, monkeypatch):
+    priced_shipment(ctx)
+    waiting = []
+    for number in ("P-1", "P-2"):
+        use_sample(monkeypatch, f"{number}.pdf", data(number))
+        waiting.append(fetched(ctx.client, freight_uploaded(ctx, f"{number}.pdf")))
+    both_saved = threading.Barrier(2, timeout=10)
+    checks = invoices.run_checks
+
+    def together(context, invoice):
+        both_saved.wait()  # each has inserted its invoice, which points at the carrier
+        checks(context, invoice)
+
+    monkeypatch.setattr(invoices, "run_checks", together)
+    results = []
+
+    def go(invoice):
+        try:
+            results.append(act(ctx.client, invoice, "confirm").status_code)
+        except Exception as failure:
+            results.append(type(failure).__name__)
+
+    threads = [threading.Thread(target=go, args=(i,)) for i in waiting]
+    for thread in threads:
+        thread.start()
+    for thread in threads:
+        thread.join(30)
+    assert results == [200, 200]
+
+
+def carrier_named(ctx, name: str, code_: str) -> str:
+    body = {"name": name, "code": code_, "modes": ["road"]}
+    return ctx.client.post(f"{API}/carriers", json=body).json()["id"]
+
+
+def test_a_chosen_carrier_survives_a_correction(ctx, monkeypatch):
+    priced_shipment(ctx)
+    chosen, second = carrier_named(ctx, "Other Freight", "OTF"), carrier_named(ctx, "Second", "SEC")
+    use_sample(monkeypatch, "k.pdf", data("K-1"))
+    invoice = confirm(ctx.client, freight_uploaded(ctx, "k.pdf"), carrier_id=chosen)
+
+    def correct(invoice, **changes):
+        values = {**invoice["data"], **changes}
+        response = act(ctx.client, invoice, "edit", data=values, checked=[])
+        assert response.status_code == 200, response.text
+        return confirm(ctx.client, invoice["id"])
+
+    invoice = correct(invoice, invoice_number="K-2")
+    assert invoice["carrier"]["id"] == chosen
+    # a corrected name is read again
+    invoice = correct(invoice, carrier_name="Second")
+    assert invoice["carrier"]["id"] == second
+
+
+def test_billed_weight_without_a_unit_is_missing(ctx, monkeypatch):
+    priced_shipment(ctx)
+    values = data()
+    values["shipments"][0]["weight_unit"] = None
+    use_sample(monkeypatch, "w.pdf", values)
+    invoice = fetched(ctx.client, freight_uploaded(ctx, "w.pdf"))
+    assert invoice["missing"] == ["shipments.s1.weight_unit"]
+    assert code(act(ctx.client, invoice, "confirm")) == "incomplete"
+
+
+def test_an_invoice_sent_again_after_a_dispute_is_a_duplicate(ctx, monkeypatch):
+    priced_shipment(ctx)
+    confirmed_sample(ctx, monkeypatch, "a.pdf")
+    with SessionLocal() as db:
+        set_context(db, org_id=ctx.org.id)
+        db.scalar(select(FreightInvoice)).status = "disputed"
+        db.commit()
+    again = confirmed_sample(ctx, monkeypatch, "b.pdf", tax="0.00")
+    assert kinds(again) == {"duplicate_invoice"}  # not billed twice: the first is disputed

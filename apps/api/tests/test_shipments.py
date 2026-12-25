@@ -156,12 +156,13 @@ def test_notes_and_costs(ctx):
         {"kind": "quoted", "amount": "100", "currency": "USD"},
         {"kind": "actual", "amount": "120.5", "currency": "USD"},
     ]
-    assert ctx.client.put(f"{url}/costs", json={"costs": costs}).status_code == 200
+    body = {"version": shipment["version"], "costs": costs}
+    assert ctx.client.put(f"{url}/costs", json=body).status_code == 200
     detail = ctx.get(shipment)
     assert detail["notes"][0]["author_name"] == "org_admin"
     assert [c["amount"] for c in detail["costs"]] == ["120.50", "100.00"]
-    again = [costs[0], costs[0]]
-    assert ctx.client.put(f"{url}/costs", json={"costs": again}).status_code == 422
+    again = {"version": detail["version"], "costs": [costs[0], costs[0]]}
+    assert ctx.client.put(f"{url}/costs", json=again).status_code == 422
 
 
 def test_flags(ctx):
@@ -226,7 +227,7 @@ def test_project_limited_user_cannot_reach_other_projects(ctx):
     move = {"to": "cancelled", "version": 1}
     assert ctx.client.post(f"{url}/status", json=move).status_code == 404
     assert ctx.client.post(f"{url}/notes", json={"body": "x"}).status_code == 404
-    assert ctx.client.put(f"{url}/costs", json={"costs": []}).status_code == 404
+    assert ctx.client.put(f"{url}/costs", json={"version": 1, "costs": []}).status_code == 404
     assert ctx.client.post(f"{API}/shipments", json=ctx.body(reference="N")).status_code == 404
     r = ctx.client.patch(
         f"{API}/shipments/{visible['id']}", json={"version": 1, "project_id": ctx.project}

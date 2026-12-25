@@ -20,6 +20,7 @@ class FreightInvoice(TenantRow, Base):
     carrier_id: Mapped[UUID]
     invoice_number: Mapped[str]
     number_key: Mapped[str]  # for finding the same invoice sent twice
+    carrier_name: Mapped[str]  # as on the invoice when the carrier was settled
     invoice_date: Mapped[date]
     currency: Mapped[str] = mapped_column(String(3))
     tax: Mapped[Decimal | None] = mapped_column(Money)

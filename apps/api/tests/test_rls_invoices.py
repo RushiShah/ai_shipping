@@ -47,6 +47,7 @@ def add_invoice(org) -> models.FreightInvoice:
             carrier_id=carrier.id,
             invoice_number="F-1",
             number_key="f1",
+            carrier_name="C",
             invoice_date=date(2026, 3, 1),
             currency="USD",
             total=Decimal("10.00"),

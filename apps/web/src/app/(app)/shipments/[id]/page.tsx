@@ -285,11 +285,11 @@ function Costs({ shipment, onSaved }: { shipment: Shipment; onSaved: () => void 
     void run(async () => {
       await api(`/shipments/${shipment.id}/costs`, {
         method: "PUT",
-        body: { costs: [...others, entry] },
+        body: { version: shipment.version, costs: [...others, entry] },
       });
       element.reset();
-      onSaved();
-    });
+    }).then(onSaved); // also after a refusal: it may be refused because the costs moved on
+
   }
 
   return (

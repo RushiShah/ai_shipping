@@ -488,6 +488,8 @@ def add_note(context: Context, shipment_id: UUID, body: str) -> NoteOut:
 
 def set_costs(context: Context, shipment_id: UUID, data: CostsIn) -> ShipmentDetail:
     shipment = load(context, shipment_id, lock=True)
+    _check_version(shipment, data.version)
+    shipment.version += 1
     before = [
         {"kind": c.kind, "amount": str(c.amount), "currency": c.currency}
         for c in _rows(context, ShipmentCost, shipment.id, ShipmentCost.kind)

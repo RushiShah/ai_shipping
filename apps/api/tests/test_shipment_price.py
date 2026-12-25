@@ -105,7 +105,9 @@ def test_the_reason_for_no_price_is_given(ctx):
 def test_pricing_never_touches_entered_costs(ctx):
     found = shipment(ctx, *setup(ctx))
     costs = [{"kind": "quoted", "amount": "1.00", "currency": "EUR"}]
-    ctx.client.put(f"{API}/shipments/{found['id']}/costs", json={"costs": costs})
+    ctx.client.put(
+        f"{API}/shipments/{found['id']}/costs", json={"version": found["version"], "costs": costs}
+    )
     change(ctx, found, packages=[{"count": 1, "weight": "1", "weight_unit": "kg"}])
     assert recalculate(ctx, found).json()["costs"] == costs
 

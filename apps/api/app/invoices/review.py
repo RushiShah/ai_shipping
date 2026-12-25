@@ -151,7 +151,9 @@ def apply_decision(context: Context, document: Document, invoice: FreightInvoice
     if approving:
         # Nothing may have moved since the judgements: approval must rest on current figures.
         context.db.scalar(
-            select(Carrier.id).where(Carrier.id == invoice.carrier_id).with_for_update()
+            select(Carrier.id)
+            .where(Carrier.id == invoice.carrier_id)
+            .with_for_update(key_share=True)
         )
         judged = [service.as_finding(f) for f in service.flags_of(context, invoice)]
         if service.findings(context, invoice) != judged:

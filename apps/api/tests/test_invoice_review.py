@@ -230,3 +230,13 @@ def test_each_step_is_audited(ctx, case):
         set_context(db, org_id=ctx.org.id)
         rows = db.scalars(select(AuditLog).where(AuditLog.entity_type == "freight_invoice"))
         assert {r.action for r in rows} == {"confirmed", "judged", "recommended", "approved"}
+
+
+def test_history_says_who_did_what(ctx, case):
+    invoice = recommended(ctx, case, note="Overcharged by 100")
+    be(ctx, "admin@example.com")
+    done = ok(review_act(ctx.client, invoice, "decide"))
+    actions = done["actions"]
+    assert [a["action"] for a in actions][-2:] == ["recommended", "disputed"]
+    assert actions[0]["action"] == "confirmed" and actions[-2]["note"] == "Overcharged by 100"
+    assert all(a["by"] and a["at"] for a in actions)

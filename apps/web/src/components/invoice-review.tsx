@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useState } from "react";
 
+import { ChangeHistory, ReviewHistory } from "@/components/change-history";
 import { DocumentForm } from "@/components/document-form";
 import { DocumentPreview } from "@/components/document-preview";
 import { useAction } from "@/components/form";
@@ -16,8 +17,8 @@ import { label } from "@/lib/status";
 type Invoice = Schemas["InvoiceDetail"];
 type Flag = Schemas["FlagOut"];
 type Section = Schemas["SectionOut"];
-/** Posts an action on the confirmed invoice, then reloads it. */
-type Act = (path: string, body: object, done: string) => Promise<boolean>;
+/** Posts an action on the confirmed invoice, then reloads it. `note`: the draft it saves. */
+type Act = (path: string, body: object, done: string, note?: string) => Promise<boolean>;
 
 export const FLAG_TITLES: Record<string, string> = {
   duplicate_invoice: "Duplicate invoice",
@@ -44,6 +45,9 @@ const JUDGEMENTS = [
 
 const DECIDED = ["approved", "disputed"];
 
+/** The same finding keeps this across runs of the checks; its id does not. */
+const noteKey = (flag: Flag) => `${flag.kind}:${flag.section_row ?? ""}:${flag.line_row ?? ""}`;
+
 /** A confirmed invoice: what it bills, what is wrong with it, and who decides. */
 export function InvoiceReview({
   invoice,
@@ -60,21 +64,44 @@ export function InvoiceReview({
 }) {
   const { busy, run, status } = useAction();
   const [correcting, setCorrecting] = useState(false);
+  // Notes typed and not yet seen saved. Held here so a reload or a recheck keeps them.
+  const [drafts, setDrafts] = useState<Record<string, string>>({});
+  // The version an accepted action was made on, until the reloaded invoice replaces it.
+  const [posted, setPosted] = useState<{ version: number | null; note?: string } | null>(null);
+  const waiting = posted !== null && posted.version === invoice.review_version;
+  if (posted && !waiting) {
+    setPosted(null);
+    if (posted.note) {
+      const saved = posted.note;
+      setDrafts((held) => Object.fromEntries(Object.entries(held).filter(([k]) => k !== saved)));
+    }
+  }
+  const held = busy || waiting;
   const open = !DECIDED.includes(invoice.status);
   const editable = canUpdate && open;
   const flags = invoice.flags ?? [];
   const money = (amount: string | null | undefined) =>
     amount == null ? "—" : `${invoice.currency} ${amount}`;
-  const act: Act = (path, body, done) =>
+  const act: Act = (path, body, done, note) =>
     run(async () => {
       await api(`/freight-invoices/${invoice.id}/${path}`, {
         method: "POST",
         body: { review_version: invoice.review_version, ...body },
       });
+      setPosted({ version: invoice.review_version, note });
       reload();
     }, done);
+  const unsaved = flags.some((f) => (drafts[noteKey(f)] ?? f.note ?? "") !== (f.note ?? ""));
   const item = (flag: Flag) => (
-    <FlagItem key={flag.id} flag={flag} editable={editable} busy={busy} act={act} />
+    <FlagItem
+      key={flag.id}
+      flag={flag}
+      editable={editable}
+      busy={held}
+      act={act}
+      draft={drafts[noteKey(flag)]}
+      onDraft={(note) => setDrafts((all) => ({ ...all, [noteKey(flag)]: note }))}
+    />
   );
   const overall = flags.filter((f) => !f.section_row && !f.line_row);
 
@@ -96,7 +123,7 @@ export function InvoiceReview({
           section={section}
           money={money}
           editable={editable}
-          busy={busy}
+          busy={held}
           act={act}
         >
           {flags.filter((f) => f.section_row === section.row).map(item)}
@@ -117,7 +144,7 @@ export function InvoiceReview({
         <div className="flex flex-wrap gap-2">
           <Button
             variant="outline"
-            disabled={busy}
+            disabled={held}
             onClick={() => void act("recheck", {}, "Checked again")}
           >
             Recheck
@@ -125,7 +152,7 @@ export function InvoiceReview({
           <Button variant="outline" onClick={() => setCorrecting(!correcting)}>
             Correct the figures
           </Button>
-          <Button variant="destructive" disabled={busy} onClick={onDelete}>
+          <Button variant="destructive" disabled={held} onClick={onDelete}>
             Delete
           </Button>
         </div>
@@ -154,12 +181,16 @@ export function InvoiceReview({
         </div>
       )}
       {invoice.status === "in_review" && canUpdate && (
-        <Recommend flags={flags} busy={busy} act={act} />
+        <Recommend flags={flags} unsaved={unsaved} busy={held} act={act} />
       )}
       {invoice.status === "recommended" && canApprove && (
-        <Decide invoice={invoice} busy={busy} act={act} />
+        <Decide invoice={invoice} busy={held} act={act} />
       )}
       {status}
+      {invoice.changes.length > 0 && (
+        <ChangeHistory changes={invoice.changes} docType="freight_invoice" data={invoice.data} />
+      )}
+      {invoice.actions.length > 0 && <ReviewHistory actions={invoice.actions} />}
     </div>
   );
 }
@@ -178,7 +209,9 @@ function Outcome({ invoice }: { invoice: Invoice }) {
       )}
       {DECIDED.includes(invoice.status) && (
         <p className="text-sm">
-          {label(invoice.status)} by {invoice.decided_by}.
+          {label(invoice.status)} by {invoice.decided_by}. {invoice.recommended_by} recommended{" "}
+          {action}
+          {invoice.recommendation_note ? `: ${invoice.recommendation_note}` : "."}
         </p>
       )}
       {summary && (
@@ -354,13 +387,17 @@ function FlagItem({
   editable,
   busy,
   act,
+  draft,
+  onDraft,
 }: {
   flag: Flag;
   editable: boolean;
   busy: boolean;
   act: Act;
+  draft: string | undefined;
+  onDraft: (note: string) => void;
 }) {
-  const [note, setNote] = useState(flag.note ?? "");
+  const note = draft ?? flag.note ?? "";
   const title = FLAG_TITLES[flag.kind] ?? label(flag.kind);
   const chosen = JUDGEMENTS.find(([value]) => value === flag.judgement)?.[1];
   return (
@@ -378,7 +415,9 @@ function FlagItem({
               variant={flag.judgement === value ? "default" : "outline"}
               aria-pressed={flag.judgement === value}
               disabled={busy}
-              onClick={() => void act(`flags/${flag.id}`, { judgement: value, note }, "Judged")}
+              onClick={() =>
+                void act(`flags/${flag.id}`, { judgement: value, note }, "Judged", noteKey(flag))
+              }
             >
               {text}
             </Button>
@@ -388,8 +427,25 @@ function FlagItem({
             placeholder="Note (saved with your judgement)"
             className="max-w-sm"
             value={note}
-            onChange={(e) => setNote(e.target.value)}
+            onChange={(e) => onDraft(e.target.value)}
           />
+          {flag.judgement && note !== (flag.note ?? "") && (
+            <Button
+              size="sm"
+              variant="outline"
+              disabled={busy}
+              onClick={() =>
+                void act(
+                  `flags/${flag.id}`,
+                  { judgement: flag.judgement, note },
+                  "Note saved",
+                  noteKey(flag),
+                )
+              }
+            >
+              Save note
+            </Button>
+          )}
         </div>
       ) : (
         <p className="text-muted-foreground">
@@ -402,7 +458,17 @@ function FlagItem({
   );
 }
 
-function Recommend({ flags, busy, act }: { flags: Flag[]; busy: boolean; act: Act }) {
+function Recommend({
+  flags,
+  unsaved,
+  busy,
+  act,
+}: {
+  flags: Flag[];
+  unsaved: boolean;
+  busy: boolean;
+  act: Act;
+}) {
   const [note, setNote] = useState("");
   const unjudged = flags.some((f) => !f.judgement);
   const send = (action: "approve" | "dispute") =>
@@ -417,11 +483,16 @@ function Recommend({ flags, busy, act }: { flags: Flag[]; busy: boolean; act: Ac
         onChange={(e) => setNote(e.target.value)}
       />
       {unjudged && <p className="text-sm">Judge every flag first.</p>}
+      {!unjudged && unsaved && <p className="text-sm">Save your note on the flag first.</p>}
       <div className="flex gap-2">
-        <Button disabled={busy || unjudged} onClick={() => send("approve")}>
+        <Button disabled={busy || unjudged || unsaved} onClick={() => send("approve")}>
           Recommend approval
         </Button>
-        <Button variant="outline" disabled={busy || unjudged} onClick={() => send("dispute")}>
+        <Button
+          variant="outline"
+          disabled={busy || unjudged || unsaved}
+          onClick={() => send("dispute")}
+        >
           Recommend dispute
         </Button>
       </div>

@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { useState } from "react";
 
+import { ChangeHistory } from "@/components/change-history";
 import { DOC_TYPES, reading, SlowReading } from "@/components/document-table";
 import { DocumentForm } from "@/components/document-form";
 import { DocumentPreview } from "@/components/document-preview";
@@ -11,12 +12,10 @@ import { selectClass, useAction } from "@/components/form";
 import { ErrorState, Loading } from "@/components/states";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { api } from "@/lib/api";
-import { pathLabel } from "@/lib/document-fields";
 import type { Schemas } from "@/lib/me";
 import { useSession } from "@/lib/session";
-import { formatTime, label } from "@/lib/status";
+import { label } from "@/lib/status";
 import { useLoad } from "@/lib/use-load";
 import { usePoll } from "@/lib/use-poll";
 
@@ -66,7 +65,9 @@ export default function DocumentPage() {
           )}
         </div>
       </div>
-      {doc.changes.length > 0 && <History doc={doc} />}
+      {doc.changes.length > 0 && (
+        <ChangeHistory changes={doc.changes} docType={doc.doc_type ?? ""} data={doc.data} />
+      )}
     </div>
   );
 }
@@ -177,35 +178,5 @@ function Actions({ doc, reload }: { doc: Doc; reload: () => void }) {
       )}
       {status}
     </div>
-  );
-}
-
-function History({ doc }: { doc: Doc }) {
-  return (
-    <section>
-      <h2 className="mb-2 font-medium">Change history</h2>
-      <Table>
-        <TableHeader>
-          <TableRow>
-            <TableHead>Field</TableHead>
-            <TableHead>Was</TableHead>
-            <TableHead>Now</TableHead>
-            <TableHead>By</TableHead>
-            <TableHead>When</TableHead>
-          </TableRow>
-        </TableHeader>
-        <TableBody>
-          {doc.changes.map((c, i) => (
-            <TableRow key={i}>
-              <TableCell>{pathLabel(doc.doc_type ?? "", doc.data, c.path)}</TableCell>
-              <TableCell>{c.old ?? "—"}</TableCell>
-              <TableCell>{c.new ?? "—"}</TableCell>
-              <TableCell>{c.by ?? "—"}</TableCell>
-              <TableCell>{formatTime(c.at)}</TableCell>
-            </TableRow>
-          ))}
-        </TableBody>
-      </Table>
-    </section>
   );
 }

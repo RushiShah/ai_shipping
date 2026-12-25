@@ -28,6 +28,7 @@ from app.invoices.models import (
     FreightSection,
 )
 from app.invoices.schemas import (
+    ActionOut,
     CarrierRef,
     ConfirmIn,
     FlagOut,
@@ -197,11 +198,10 @@ def _facts(context: Context, shipment: Shipment) -> rules.ShipmentFacts:
 
 
 def _others(context: Context, invoice: FreightInvoice, shipment_ids: list[UUID]) -> rules.Others:
-    """What other invoices, apart from disputed ones, already bill."""
+    """Whether this invoice was sent before, and what invoices not disputed already bill."""
     others = (
         FreightInvoice.organization_id == context.org_id,
         FreightInvoice.id != invoice.id,
-        FreightInvoice.status != "disputed",
     )
     duplicate = context.db.scalar(
         select(
@@ -216,7 +216,11 @@ def _others(context: Context, invoice: FreightInvoice, shipment_ids: list[UUID])
         select(FreightSection.shipment_id, FreightLine.charge_key, FreightInvoice.invoice_number)
         .join(FreightLine, FreightLine.section_id == FreightSection.id)
         .join(FreightInvoice, FreightInvoice.id == FreightSection.invoice_id)
-        .where(*others, FreightSection.shipment_id.in_(shipment_ids))
+        .where(
+            *others,
+            FreightInvoice.status != "disputed",
+            FreightSection.shipment_id.in_(shipment_ids),
+        )
         .order_by(FreightInvoice.created_at.desc())
     )
     billed = {(s, key): number for s, key, number in rows if s is not None}
@@ -266,7 +270,10 @@ def as_finding(flag: FreightFlag) -> rules.Finding:
 def run_checks(context: Context, invoice: FreightInvoice) -> None:
     """Store a new run of flags. A judgement follows a flag only if nothing about it changed."""
     # One check at a time per carrier, so two copies of an invoice cannot both look first.
-    context.db.scalar(select(Carrier.id).where(Carrier.id == invoice.carrier_id).with_for_update())
+    # Not a full lock: saving an invoice already holds the weaker one every reference takes.
+    context.db.scalar(
+        select(Carrier.id).where(Carrier.id == invoice.carrier_id).with_for_update(key_share=True)
+    )
     judged = [(as_finding(f), f) for f in flags_of(context, invoice) if f.judgement]
     current = findings(context, invoice)
     invoice.run += 1
@@ -376,6 +383,10 @@ def apply_confirm(context: Context, document: Document, carrier_id: UUID | None)
         )
     data = document.data
     assert data is not None
+    invoice = record_of(context, document)
+    # A choice made before stands until the name on the invoice is corrected.
+    if not carrier_id and invoice and invoice.carrier_name == data["carrier_name"]:
+        carrier_id = invoice.carrier_id
     if carrier_id:
         carrier = context.db.scalar(
             select(Carrier).where(
@@ -390,9 +401,9 @@ def apply_confirm(context: Context, document: Document, carrier_id: UUID | None)
             raise AppError(422, "carrier_required", "Choose which carrier sent this invoice")
     document.status = "confirmed"
     document.confirmed_by, document.confirmed_at = context.user.id, datetime.now(UTC)
-    invoice = record_of(context, document)
     values = {
         "carrier_id": carrier.id,
+        "carrier_name": data["carrier_name"],
         "invoice_number": data["invoice_number"],
         "number_key": re.sub(r"[\W_]+", "", data["invoice_number"]).casefold(),
         "invoice_date": date.fromisoformat(data["invoice_date"]),
@@ -512,6 +523,19 @@ def _figures(context: Context, invoice: FreightInvoice) -> dict:
     }
 
 
+def _actions(context: Context, invoice: FreightInvoice) -> list[ActionOut]:
+    rows = context.db.execute(
+        select(FreightAction.action, User.full_name, FreightAction.note, FreightAction.at)
+        .outerjoin(User, User.id == FreightAction.user_id)
+        .where(
+            FreightAction.organization_id == context.org_id,
+            FreightAction.invoice_id == invoice.id,
+        )
+        .order_by(FreightAction.at)
+    )
+    return [ActionOut(action=a, by=by, note=note, at=at) for a, by, note, at in rows]
+
+
 def _review(context: Context, document: Document, invoice: FreightInvoice) -> dict:
     from app.invoices import review  # review builds on this module
 
@@ -526,6 +550,7 @@ def _review(context: Context, document: Document, invoice: FreightInvoice) -> di
         "decided_at": invoice.decided_at,
         "can_decide": review.can_decide(context, document, invoice),
         "dispute_summary": review.dispute_summary(context, invoice) if disputed else None,
+        "actions": _actions(context, invoice),
     }
 
 

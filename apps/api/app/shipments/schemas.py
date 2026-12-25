@@ -147,6 +147,7 @@ class CostIn(Schema):
 
 
 class CostsIn(Schema):
+    version: int  # of the shipment: the list replaces every cost, so it must be current
     costs: list[CostIn] = Field(max_length=30)
 
     @model_validator(mode="after")

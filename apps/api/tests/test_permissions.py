@@ -56,7 +56,7 @@ ENDPOINTS = [
     ("delete", f"/shipments/{X}", None, "shipments:delete"),
     ("post", f"/shipments/{X}/status", {"to": "booked", "version": 1}, "shipments:update"),
     ("post", f"/shipments/{X}/notes", {"body": "n"}, "shipments:update"),
-    ("put", f"/shipments/{X}/costs", {"costs": []}, "shipments:update"),
+    ("put", f"/shipments/{X}/costs", {"version": 1, "costs": []}, "shipments:update"),
     ("post", "/demo/simulate", {"steps": 1}, "demo:execute"),
     ("post", "/demo/reset", None, "demo:execute"),
     ("get", "/dashboard", None, "dashboard:view"),

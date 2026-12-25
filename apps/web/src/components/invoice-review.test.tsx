@@ -1,10 +1,13 @@
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { InvoiceReview } from "./invoice-review";
 import type { Schemas } from "@/lib/me";
 
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  vi.unstubAllGlobals();
+});
 
 const flag: Schemas["FlagOut"] = {
   id: "f1",
@@ -64,6 +67,7 @@ function invoice(extra: Partial<Schemas["InvoiceDetail"]> = {}): Schemas["Invoic
     decided_at: null,
     can_decide: false,
     dispute_summary: null,
+    actions: [],
     ...extra,
   };
 }
@@ -137,5 +141,89 @@ describe("InvoiceReview", () => {
     expect(screen.getByText("Invoice NTC-1 is disputed.")).toBeDefined();
     expect(button("Copy")).toBeDefined();
     expect(screen.getByRole("link", { name: "Download" })).toBeDefined();
+  });
+});
+
+/** Every request is accepted; returns what was posted. */
+function accepting() {
+  const posted: Record<string, unknown>[] = [];
+  vi.stubGlobal("fetch", async (_url: string, init: RequestInit) => {
+    posted.push(JSON.parse(init.body as string));
+    return new Response("{}", { status: 200 });
+  });
+  return posted;
+}
+
+const judged = { ...flag, judgement: "valid", note: "seen" };
+const noteBox = () => screen.getByRole<HTMLInputElement>("textbox", { name: /^Note on/ });
+const type = (value: string) => fireEvent.change(noteBox(), { target: { value } });
+const element = (value: Schemas["InvoiceDetail"]) => (
+  <InvoiceReview invoice={value} canUpdate canApprove={false} reload={vi.fn()} onDelete={vi.fn()} />
+);
+
+describe("notes on flags", () => {
+  it("saves a changed note on a judged flag, and blocks recommending until then", async () => {
+    const posted = accepting();
+    show(invoice({ flags: [judged] }));
+    expect(screen.queryByRole("button", { name: "Save note" })).toBeNull();
+    type("carrier admits it");
+    expect(button("Recommend dispute").disabled).toBe(true);
+    expect(screen.getByText(/Save your note/)).toBeDefined();
+    fireEvent.click(button("Save note"));
+    await waitFor(() => expect(posted).toHaveLength(1));
+    expect(posted[0]).toEqual({ review_version: 2, judgement: "valid", note: "carrier admits it" });
+  });
+
+  it("holds the buttons until the reloaded invoice arrives", async () => {
+    accepting();
+    const page = show(invoice({ flags: [judged] }));
+    fireEvent.click(button("Invalid"));
+    await waitFor(() => expect(screen.getByRole("status")).toBeDefined());
+    expect(button("Valid").disabled).toBe(true);
+    expect(button("Recommend dispute").disabled).toBe(true);
+    page.rerender(
+      element(invoice({ review_version: 3, flags: [{ ...judged, judgement: "invalid" }] })),
+    );
+    expect(button("Valid").disabled).toBe(false);
+  });
+
+  it("shows the latest saved note unless one is being typed", () => {
+    const page = show(invoice({ flags: [judged] }));
+    page.rerender(element(invoice({ flags: [{ ...judged, id: "f2", note: "theirs" }] })));
+    expect(noteBox().value).toBe("theirs");
+    type("mine");
+    page.rerender(element(invoice({ flags: [{ ...judged, id: "f3", note: "theirs" }] })));
+    expect(noteBox().value).toBe("mine");
+  });
+});
+
+describe("history", () => {
+  it("shows who recommended, why, and what each person did", () => {
+    show(
+      invoice({
+        status: "approved",
+        decided_by: "Ada",
+        recommendation: "approve",
+        recommendation_note: "agreed by phone",
+        recommended_by: "Bo",
+        flags: [judged],
+        changes: [
+          {
+            path: "invoice_number",
+            old: "NTC-0",
+            new: "NTC-1",
+            by: "Cy",
+            at: "2026-03-02T10:00:00Z",
+          },
+        ],
+        actions: [{ action: "returned", by: "Di", note: "check weight", at: "2026-03-03T10:00:00Z" }],
+      }),
+    );
+    expect(screen.getByText(/Bo recommended approval: agreed by phone/)).toBeDefined();
+    expect(screen.getByText("Change history")).toBeDefined();
+    expect(screen.getByRole("cell", { name: "Cy" })).toBeDefined();
+    expect(screen.getByText("Review history")).toBeDefined();
+    expect(screen.getByRole("cell", { name: "Sent back" })).toBeDefined();
+    expect(screen.getByRole("cell", { name: "check weight" })).toBeDefined();
   });
 });

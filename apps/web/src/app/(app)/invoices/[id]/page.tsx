@@ -29,11 +29,15 @@ export default function InvoicePage() {
   const slow = usePoll(found.reload, reading(found.data ? [found.data] : []));
   const router = useRouter();
   const removal = useAction();
+  // Held here, not in Reading: Reading starts afresh after every saved change.
+  const [carrier, setCarrier] = useState("");
 
   if (!can("invoices:view")) return <p role="alert">You do not have access to this page.</p>;
   if (found.error) return <ErrorState error={found.error} retry={found.reload} />;
   if (!found.data) return <Loading />;
   const invoice = found.data;
+  // A choice belongs to one confirmation: forget it once the figures are confirmed.
+  if (carrier && CONFIRMED.includes(invoice.status)) setCarrier("");
 
   function remove() {
     if (!window.confirm(`Delete ${invoice.filename}? The file cannot be recovered.`)) return;
@@ -72,6 +76,8 @@ export default function InvoicePage() {
         <Reading
           key={`${invoice.version}-${invoice.status}`}
           invoice={invoice}
+          carrier={carrier}
+          onCarrier={setCarrier}
           reload={found.reload}
           onDelete={remove}
         />
@@ -93,10 +99,15 @@ function Duplicate() {
 /** Before the figures are confirmed: waiting, failed, or being checked against the file. */
 function Reading({
   invoice,
+  carrier,
+  onCarrier,
   reload,
   onDelete,
 }: {
   invoice: Invoice;
+  /** The carrier picked by hand, or "" to leave it to the system. */
+  carrier: string;
+  onCarrier: (id: string) => void;
   reload: () => void;
   onDelete: () => void;
 }) {
@@ -104,7 +115,6 @@ function Reading({
   const { busy, run, status } = useAction();
   const editable = can("invoices:update");
   const carriers = useLoad<Schemas["Page_CarrierOut_"]>("/carriers", { page_size: 100 });
-  const [carrier, setCarrier] = useState(invoice.carrier?.id ?? "");
   const post = (path: string, done: string) =>
     run(async () => {
       await api(`/freight-invoices/${invoice.id}/${path}`, {
@@ -155,9 +165,13 @@ function Reading({
                   className={selectClass}
                   value={carrier}
                   disabled={!editable}
-                  onChange={(e) => setCarrier(e.target.value)}
+                  onChange={(e) => onCarrier(e.target.value)}
                 >
-                  <option value="">Recognise from the name on the invoice</option>
+                  <option value="">
+                    {invoice.carrier
+                      ? `Keep ${invoice.carrier.name}, unless the name on the invoice changed`
+                      : "Recognise from the name on the invoice"}
+                  </option>
                   {carriers.data?.items.map((c) => (
                     <option key={c.id} value={c.id}>
                       {c.name}

@@ -24,7 +24,14 @@ def record_actual(context: Context, invoice: FreightInvoice) -> None:
     context.db.flush()
     billed = sorted({s.shipment_id for s in service.sections_of(context, invoice) if s.shipment_id})
     for shipment_id in billed:  # in a fixed order, so two approvals cannot deadlock
-        context.db.scalar(select(Shipment.id).where(Shipment.id == shipment_id).with_for_update())
+        # Not a full lock: rows that only point at the shipment can still be written.
+        shipment = context.db.scalar(
+            select(Shipment)
+            .where(Shipment.id == shipment_id)
+            .with_for_update(key_share=True)
+            .execution_options(populate_existing=True)
+        )
+        assert shipment is not None  # an approved section's shipment passed the checks
         total = context.db.scalar(
             select(func.sum(FreightLine.amount))
             .join(FreightSection, FreightSection.id == FreightLine.section_id)
@@ -47,6 +54,7 @@ def record_actual(context: Context, invoice: FreightInvoice) -> None:
             .execution_options(populate_existing=True)
         )
         if cost is None:
+            shipment.version += 1  # a costs form opened before this is now out of date
             context.db.add(
                 ShipmentCost(
                     organization_id=context.org_id,
@@ -57,7 +65,8 @@ def record_actual(context: Context, invoice: FreightInvoice) -> None:
                     source="invoice",
                 )
             )
-        elif cost.source == "invoice":
+        elif cost.source == "invoice" and cost.amount != total:
+            shipment.version += 1
             cost.amount = total
     context.db.flush()
 

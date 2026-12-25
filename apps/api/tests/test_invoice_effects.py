@@ -1,9 +1,15 @@
 import csv
 import io
+import threading
 
+from sqlalchemy import select
+
+from app.carriers.models import Carrier
+from app.db import SessionLocal, set_context
 from app.documents import samples
+from app.shipments.models import Shipment
 from tests import factories
-from tests.helpers import API, login
+from tests.helpers import API, code, login
 from tests.invoice_helpers import (
     URL,
     confirm,
@@ -58,6 +64,11 @@ def actual(ctx, shipment) -> list[str]:
     return [c["amount"] for c in ctx.get(shipment)["costs"] if c["kind"] == "actual"]
 
 
+def save_costs(ctx, shipment, costs) -> None:
+    body = {"version": ctx.get(shipment)["version"], "costs": costs}
+    ok(ctx.client.put(f"{API}/shipments/{shipment['id']}/costs", json=body))
+
+
 def setup(ctx):
     factories.make_user(ctx.org, "finance", email=FINANCE)
     return priced_shipment(ctx)
@@ -87,22 +98,21 @@ def test_disputed_records_nothing(ctx, monkeypatch):
 def test_person_entered_actual_is_kept(ctx, monkeypatch):
     shipment = setup(ctx)
     costs = [{"kind": "actual", "amount": "123.00", "currency": "USD"}]
-    ok(ctx.client.put(f"{API}/shipments/{shipment['id']}/costs", json={"costs": costs}))
+    save_costs(ctx, shipment, costs)
     decided(ctx, invoice(ctx, monkeypatch, "A-1", "400.00"))
     assert actual(ctx, shipment) == ["123.00"]
 
 
 def test_resaving_costs_keeps_invoice_source(ctx, monkeypatch):
     shipment = setup(ctx)
-    url = f"{API}/shipments/{shipment['id']}/costs"
     decided(ctx, invoice(ctx, monkeypatch, "A-1", "400.00"))
     same = [{"kind": "actual", "amount": "400.00", "currency": "USD"}]
-    ok(ctx.client.put(url, json={"costs": same}))
+    save_costs(ctx, shipment, same)
     decided(ctx, invoice(ctx, monkeypatch, "A-2", "100.00"))
     assert actual(ctx, shipment) == ["500.00"]
 
     changed = [{"kind": "actual", "amount": "480.00", "currency": "USD"}]
-    ok(ctx.client.put(url, json={"costs": changed}))
+    save_costs(ctx, shipment, changed)
     decided(ctx, invoice(ctx, monkeypatch, "A-3", "50.00"))
     assert actual(ctx, shipment) == ["480.00"]
 
@@ -178,3 +188,48 @@ def test_shipment_invoices_and_access(ctx, monkeypatch):
     assert ctx.client.get(url).status_code == 404
     theirs = Ctx(ctx.client, other).create()
     assert ok(ctx.client.get(f"{API}/shipments/{theirs['id']}/invoices")) == []
+
+
+def test_costs_saved_from_a_stale_page_are_refused(ctx, monkeypatch):
+    shipment = setup(ctx)
+    url = f"{API}/shipments/{shipment['id']}/costs"
+    stale = ctx.get(shipment)
+    decided(ctx, invoice(ctx, monkeypatch, "A-1", "400.00"))
+    # adding a quoted cost from the old page would delete the actual recorded since
+    quoted = {"kind": "quoted", "amount": "390.00", "currency": "USD"}
+    refused = ctx.client.put(url, json={"version": stale["version"], "costs": [quoted]})
+    assert code(refused) == "version_conflict"
+    assert actual(ctx, shipment) == ["400.00"]
+
+    # saving the old actual back after it moved would take it away from the invoices
+    old = ctx.get(shipment)
+    decided(ctx, invoice(ctx, monkeypatch, "A-2", "100.00"))
+    refused = ctx.client.put(url, json={"version": old["version"], "costs": old["costs"]})
+    assert code(refused) == "version_conflict"
+    decided(ctx, invoice(ctx, monkeypatch, "A-3", "10.00"))
+    assert actual(ctx, shipment) == ["510.00"]
+
+
+def test_approving_does_not_wait_for_rows_that_only_point_at_these(ctx, monkeypatch):
+    """A match inserting a row about this carrier or shipment holds KEY SHARE on it."""
+    shipment = setup(ctx)
+    found = invoice(ctx, monkeypatch, "A-1", "400.00")
+    result = []
+    with SessionLocal() as db:
+        set_context(db, org_id=ctx.org.id)
+        for model, row_id in (
+            (Carrier, found["carrier"]["id"]),
+            (Shipment, shipment["id"]),
+        ):
+            db.scalar(
+                select(model.id)
+                .where(model.id == row_id)
+                .with_for_update(read=True, key_share=True)
+            )
+        approve = threading.Thread(target=lambda: result.append(decided(ctx, found)))
+        approve.start()
+        approve.join(15)
+        waited = approve.is_alive()
+        db.rollback()
+    approve.join(15)
+    assert not waited and result and result[0]["status"] == "approved"

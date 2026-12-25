@@ -220,6 +220,12 @@ def missing(doc_type: str, data: dict) -> list[str]:
         if not rows:
             paths.append(name)
         paths += [f"{name}.{r['id']}.{f}" for r in rows for f in required if r.get(f) is None]
+    if doc_type == "freight_invoice":  # a weight means nothing without its unit
+        paths += [
+            f"shipments.{r['id']}.weight_unit"
+            for r in data.get("shipments") or []
+            if r.get("billed_weight") is not None and not r.get("weight_unit")
+        ]
     return paths
 
 
