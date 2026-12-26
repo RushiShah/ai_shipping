@@ -52,7 +52,9 @@ sh infrastructure/restore.sh backups/db-....dump backups/documents-....tar.gz
 ```
 
 Schedule the backup, copy the files off the server, encrypt them, and practise a restore.
-Restore replaces the database.
+Restore loads the dump into a new database and swaps it in only if it loaded completely, so an
+older backup also restores and is then upgraded. The database replaced is kept as
+`logistics_previous` until the next restore, so allow disk space for two.
 
 ## Watching it
 

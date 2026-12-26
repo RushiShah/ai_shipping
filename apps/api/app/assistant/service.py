@@ -6,7 +6,7 @@ import traceback
 from dataclasses import asdict
 from datetime import UTC, datetime, timedelta
 from typing import Any
-from uuid import UUID
+from uuid import UUID, uuid4
 
 import anthropic
 from pydantic import ValidationError
@@ -25,6 +25,7 @@ from app.assistant.schemas import (
     ToolRunOut,
 )
 from app.audit import service as audit
+from app.audit.models import AuditLog
 from app.config import settings
 from app.errors import AppError
 from app.identity.deps import Context
@@ -78,14 +79,20 @@ def _load(context: Context, conversation_id: UUID) -> Conversation:
 
 
 def _limit_rate(context: Context) -> None:
+    """Counted from the audit log, which deleting a conversation leaves alone. The lock, held
+    until the question is recorded, makes questions asked at once take turns."""
+    context.db.execute(
+        text("select pg_advisory_xact_lock(hashtextextended(:key, 0))"),
+        {"key": f"ask:{context.user.id}"},
+    )
     recent = context.db.scalar(
         select(func.count())
-        .select_from(Message)
-        .join(Conversation, Conversation.id == Message.conversation_id)
+        .select_from(AuditLog)
         .where(
-            Conversation.user_id == context.user.id,
-            Message.role == "user",
-            Message.created_at > datetime.now(UTC) - timedelta(minutes=1),
+            AuditLog.organization_id == context.org_id,
+            AuditLog.actor_user_id == context.user.id,
+            AuditLog.action == "ask",
+            AuditLog.created_at > datetime.now(UTC) - timedelta(minutes=1),
         )
     )
     if (recent or 0) >= settings.assistant_questions_per_minute:
@@ -171,6 +178,8 @@ def ask(context: Context, question: str, conversation_id: UUID | None) -> AskOut
     if conversation_id:
         _load(context, conversation_id)
         focus = _focus(context, conversation_id)
+    asked_in = conversation_id or uuid4()
+    audit.log(context, "ask", "conversation", asked_in)
     context.db.commit()  # no transaction is held while a planner thinks
     chosen, chosen_by = _plan(question, focus)
     calls = [c for c in chosen if c.tool in tools.REGISTRY][:MAX_CALLS]
@@ -199,7 +208,10 @@ def ask(context: Context, question: str, conversation_id: UUID | None) -> AskOut
         conversation.updated_at = datetime.now(UTC)
     else:
         conversation = Conversation(
-            organization_id=context.org_id, user_id=context.user.id, title=question[:120]
+            id=asked_in,
+            organization_id=context.org_id,
+            user_id=context.user.id,
+            title=question[:120],
         )
         context.db.add(conversation)
         context.db.flush()
@@ -214,7 +226,6 @@ def ask(context: Context, question: str, conversation_id: UUID | None) -> AskOut
         ToolRun(organization_id=context.org_id, message_id=reply.id, position=i, **run)
         for i, run in enumerate(runs)
     )
-    audit.log(context, "ask", "conversation", conversation.id)
     out = AskOut(
         conversation_id=conversation.id,
         message=_message(context, reply, [ToolRunOut(**run) for run in runs]),

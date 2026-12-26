@@ -1,6 +1,8 @@
+import json
 from collections import defaultdict
 from dataclasses import asdict
 from datetime import UTC, datetime
+from hashlib import sha256
 from uuid import UUID
 
 from sqlalchemy import select
@@ -59,6 +61,11 @@ def _reviews(context: Context, ids: list[UUID]) -> dict[UUID, tuple[ComplianceRe
     }
 
 
+def _fingerprint(found: list) -> str:
+    seen = json.dumps([asdict(f) for f in found], default=str)
+    return sha256(seen.encode()).hexdigest()[:16]
+
+
 def _review_out(shipment: Shipment, found: list, entry) -> ReviewOut | None:
     if entry is None:
         return None
@@ -86,6 +93,7 @@ def _out(context: Context, shipment: Shipment) -> ComplianceOut:
         version=shipment.version,
         international=rules.is_international(shipment),
         findings=[asdict(f) for f in found],
+        findings_id=_fingerprint(found),
         hs_suggestions=rules.suggestions(items),
         rules_version=rules.RULES_VERSION,
         disclaimer=rules.DISCLAIMER,
@@ -104,6 +112,8 @@ def review(context: Context, shipment_id: UUID, body: ReviewIn) -> ComplianceOut
             409, "version_conflict", "This shipment changed since you opened it. Reload it"
         )
     found, _ = _evaluate(context, [shipment])[shipment.id]
+    if body.findings_id != _fingerprint(found):
+        raise AppError(409, "findings_changed", "The findings changed. Reload and check them again")
     if body.status == "cleared" and rules.problems(found) and not body.note:
         raise AppError(422, "note_required", "Say why it is cleared despite what was found")
     row = context.db.scalar(

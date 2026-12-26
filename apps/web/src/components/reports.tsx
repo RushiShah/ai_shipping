@@ -22,6 +22,21 @@ const KINDS = [
 
 const SHOWN = 100;
 
+/** Saves a file only if the server sent one: a plain link would save its error message. */
+async function save(url: string) {
+  const response = await fetch(url, { credentials: "same-origin" });
+  if (!response.ok) {
+    const body = await response.json().catch(() => null);
+    throw new Error(body?.error?.message ?? "The service is unavailable. Try again shortly.");
+  }
+  const name = /filename="?([^";]+)/.exec(response.headers.get("content-disposition") ?? "")?.[1];
+  const link = document.createElement("a");
+  link.href = URL.createObjectURL(await response.blob());
+  link.download = name ?? "report";
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+}
+
 export function Reports() {
   const { can, me } = useSession();
   const kinds = KINDS.filter(
@@ -32,6 +47,7 @@ export function Reports() {
   const [to, setTo] = useState("");
   const filters = { date_from: from, date_to: to };
   const found = useLoad<Schemas["ReportOut"]>(`/reports/${kind}`, filters);
+  const [failed, setFailed] = useState<string | null>(null);
   const chosen = new URLSearchParams(Object.entries(filters).filter(([, value]) => value));
 
   function file(format: string) {
@@ -64,11 +80,26 @@ export function Reports() {
             ["xlsx", "Excel"],
             ["pdf", "PDF"],
           ].map(([format, title]) => (
-            <a key={format} className="text-sm underline" href={file(format)} download>
+            <a
+              key={format}
+              className="text-sm underline"
+              href={file(format)}
+              download
+              onClick={(e) => {
+                e.preventDefault();
+                setFailed(null);
+                save(file(format)).catch((error: Error) => setFailed(error.message));
+              }}
+            >
               Download {title}
             </a>
           ))}
       </div>
+      {failed && (
+        <p role="alert" className="text-sm text-destructive">
+          The file was not downloaded. {failed}
+        </p>
+      )}
       {found.error && <ErrorState error={found.error} retry={found.reload} />}
       {found.loading && <Loading />}
       {found.data && (

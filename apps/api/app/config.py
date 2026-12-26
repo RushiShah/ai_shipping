@@ -4,13 +4,18 @@ from typing import Literal
 from pydantic import model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 from sqlalchemy.engine import make_url
+from sqlalchemy.exc import ArgumentError
 
 # Passwords that are written down in this repository.
 _PUBLISHED = {"app_dev", "owner_dev", "worker_dev", "postgres"}
 
 
 class Settings(BaseSettings):
-    model_config = SettingsConfigDict(env_file=".env", extra="ignore")
+    model_config = SettingsConfigDict(
+        env_file=".env",
+        extra="ignore",
+        hide_input_in_errors=True,  # inputs hold passwords
+    )
 
     # Local development defaults; real deployments set these in the environment.
     database_url: str = "postgresql+psycopg://logistics_app:app_dev@127.0.0.1:5433/logistics"
@@ -48,7 +53,11 @@ class Settings(BaseSettings):
         for name in ("database_url", "worker_database_url", "migration_database_url"):
             if name not in self.model_fields_set:
                 continue
-            password = make_url(getattr(self, name)).password or ""
+            try:
+                password = make_url(getattr(self, name)).password or ""
+            except ArgumentError:
+                problems.append(f"{name.upper()} is not a database URL")
+                continue
             if password in _PUBLISHED or len(password) < 12:
                 problems.append(f"{name.upper()} needs its own password of 12 characters or more")
         if not self.cookie_secure:

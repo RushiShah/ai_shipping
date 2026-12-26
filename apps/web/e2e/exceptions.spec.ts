@@ -16,7 +16,7 @@ test("an exception is investigated, an action asked for and approved by someone 
   const message = `We are on it ${Date.now()}`;
   const operator = await (await browser.newContext()).newPage();
   await signIn(operator, "operator@northwind.example");
-  await operator.getByRole("link", { name: "Exceptions" }).click();
+  await operator.getByRole("link", { name: "Exceptions", exact: true }).click();
   await operator.getByRole("button", { name: "Check records for problems" }).click();
   await expect(operator.getByRole("status").getByText("Records checked")).toBeVisible();
   await operator.getByRole("combobox", { name: /^Kind(?! of)/ }).selectOption("delivery_delay");

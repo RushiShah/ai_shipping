@@ -2299,6 +2299,8 @@ export interface components {
             international: boolean;
             /** Findings */
             findings: components["schemas"]["FindingOut"][];
+            /** Findings Id */
+            findings_id: string;
             /** Hs Suggestions */
             hs_suggestions: components["schemas"]["SuggestionOut"][];
             /** Rules Version */
@@ -4598,6 +4600,8 @@ export interface components {
             note: string;
             /** Version */
             version: number;
+            /** Findings Id */
+            findings_id: string;
         };
         /** ReviewIn */
         app__invoices__schemas__ReviewIn: {

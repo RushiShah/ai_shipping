@@ -1,9 +1,11 @@
 """Exception cases: opening, working and closing them, with a full history."""
 
+import json
 from datetime import UTC, datetime
+from hashlib import sha256
 from uuid import UUID
 
-from sqlalchemy import Select, or_, select
+from sqlalchemy import Select, and_, or_, select
 
 from app.audit import service as audit
 from app.documents import service as documents
@@ -195,10 +197,16 @@ def _nothing_newer(context: Context, case: ShipmentException) -> None:
     """One open case for one detected problem: an old one is not reopened beside a new one."""
     if case.dedupe_key is None:
         return
+    same = ShipmentException.dedupe_key == case.dedupe_key
+    if case.category == "document_mismatch":  # its key changes with what disagrees
+        same = and_(
+            ShipmentException.category == case.category,
+            ShipmentException.document_set_id == case.document_set_id,
+        )
     other = context.db.scalar(
         select(ShipmentException.id).where(
             ShipmentException.organization_id == context.org_id,
-            ShipmentException.dedupe_key == case.dedupe_key,
+            same,
             ShipmentException.resolved_at.is_(None),
             ShipmentException.id != case.id,
         )
@@ -274,18 +282,21 @@ def detect_now(context: Context) -> int:
     linked = context.db.scalars(
         documents.visible_sets(context).where(DocumentSet.shipment_id.is_not(None))
     ).all()
-    known = set(
-        context.db.scalars(
-            visible(context)
-            .where(
-                ShipmentException.category == "document_mismatch",
-                ShipmentException.resolved_at.is_(None),
-            )
-            .with_only_columns(ShipmentException.document_set_id)
-        )
-    )
+    earlier = context.db.scalars(
+        visible(context).where(ShipmentException.category == "document_mismatch")
+    ).all()
+    still_open = {c.document_set_id for c in earlier if c.resolved_at is None}
+    seen = {c.dedupe_key for c in earlier}
     for found in linked:
-        if found.id in known or not sets.out(context, found).differences:
+        if found.id in still_open:
+            continue
+        differences = sets.out(context, found).differences
+        if not differences:
+            continue
+        # The key names what disagrees: a closed case stays closed until that changes.
+        said = json.dumps([d.model_dump(mode="json") for d in differences], sort_keys=True)
+        key = f"document_mismatch:{found.id}:{sha256(said.encode()).hexdigest()[:16]}"
+        if key in seen:
             continue
         case = ShipmentException(
             organization_id=context.org_id,
@@ -294,7 +305,7 @@ def detect_now(context: Context) -> int:
             title="Documents disagree with each other or with the shipment",
             due_at=detection.due_at("medium", datetime.now(UTC)),
             source="detection",
-            dedupe_key=f"document_mismatch:{found.id}",
+            dedupe_key=key,
             document_set_id=found.id,
             shipment_id=found.shipment_id,
             project_id=found.project_id,

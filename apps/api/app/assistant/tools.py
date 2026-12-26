@@ -3,7 +3,7 @@ and project scope, and returns statements that point at the records they came fr
 
 from collections.abc import Callable
 from dataclasses import dataclass
-from datetime import UTC, datetime
+from datetime import UTC, datetime, time, timedelta
 from decimal import Decimal
 from typing import Any, NamedTuple
 from uuid import UUID
@@ -13,6 +13,7 @@ from sqlalchemy import case, func, or_, select
 
 from app.carriers.models import Carrier
 from app.dashboard import service as dashboard
+from app.dashboard.schemas import OnTime
 from app.documents import service as documents
 from app.documents.models import Document, DocumentSet
 from app.identity.deps import Context
@@ -478,14 +479,35 @@ def open_exceptions(context: Context, args: NoArgs) -> Result:
 
 
 def operations_summary(context: Context, args: SummaryArgs) -> Result:
-    filters = repo.ShipmentFilters()
+    # The state of everything on record now, and what happened in the period asked about.
+    found = dashboard.build(context, repo.ShipmentFilters())
+    counts, on_time = found.counts, found.on_time
+    out = []
     if args.days:
-        filters.created_from = repo.today().fromordinal(repo.today().toordinal() - args.days + 1)
-    found = dashboard.build(context, filters)
-    counts = found.counts
-    period = f"created in the last {args.days} days" if args.days else "in total"
-    out = [
-        say("calculated", f"{counts.total} shipments {period}."),
+        since = repo.today() - timedelta(days=args.days - 1)
+        recent = Shipment.actual_delivery >= since
+        created, delivered, measurable, in_time = context.db.execute(
+            repo.visible(context).with_only_columns(
+                func.count().filter(Shipment.created_at >= datetime.combine(since, time(), UTC)),
+                func.count().filter(recent),
+                func.count().filter(repo.MEASURABLE, recent),
+                func.count().filter(repo.ON_TIME, recent),
+            )
+        ).one()
+        out.append(
+            say(
+                "calculated",
+                f"{created} shipments created and {delivered} delivered in the last "
+                f"{args.days} days.",
+            )
+        )
+        on_time = OnTime(
+            rate=in_time / measurable if measurable else None,
+            on_time=in_time,
+            delivered=measurable,
+        )
+    out += [
+        say("calculated", f"{counts.total} shipments on record."),
         say(
             "calculated",
             f"{counts.in_transit} in transit, {counts.delivered} delivered, "
@@ -497,7 +519,6 @@ def operations_summary(context: Context, args: SummaryArgs) -> Result:
             f"tracking, {counts.exception} in exception.",
         ),
     ]
-    on_time = found.on_time
     if on_time.rate is None:
         out.append(say("missing", "No measurable delivery, so there is no on-time rate."))
     else:
@@ -507,7 +528,8 @@ def operations_summary(context: Context, args: SummaryArgs) -> Result:
                 f"{on_time.rate:.0%} delivered on time ({on_time.on_time} of {on_time.delivered}).",
             )
         )
-    for cost in found.costs[-3:]:
+    months = sorted({c.month for c in found.costs})[-3:]
+    for cost in (c for c in found.costs if c.month in months):
         out.append(say("calculated", f"Actual cost {cost.month}: {cost.currency} {cost.amount}."))
     if counts.delayed or counts.at_risk:
         out.append(say("recommendation", "Review the delayed and at-risk shipments first."))

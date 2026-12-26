@@ -2,7 +2,7 @@ from datetime import datetime
 from typing import Annotated, Literal
 from uuid import UUID
 
-from pydantic import StringConstraints
+from pydantic import Field, StringConstraints
 
 from app.identity.schemas import Schema
 
@@ -13,6 +13,7 @@ class ReviewIn(Schema):
     status: ReviewStatus
     note: Annotated[str, StringConstraints(strip_whitespace=True, max_length=1000)] = ""
     version: int  # of the shipment that was looked at
+    findings_id: str = Field(max_length=64)  # of the findings that were looked at
 
 
 class ReviewOut(Schema):
@@ -43,6 +44,7 @@ class ComplianceOut(Schema):
     version: int
     international: bool
     findings: list[FindingOut]
+    findings_id: str
     hs_suggestions: list[SuggestionOut]
     rules_version: str
     disclaimer: str

@@ -37,16 +37,15 @@ def test_a_domestic_shipment_needs_no_customs_documents(ctx):
 def test_a_review_is_recorded_and_goes_stale_when_the_shipment_changes(ctx):
     shipment = ctx.create(items=[SHIRTS])
     url = f"{CHECKS}/{shipment['id']}"
-    result = ok(
-        ctx.client.post(
-            f"{url}/review",
-            json={"status": "needs_attention", "note": "No paperwork", "version": 1},
-        )
-    )
+    seen = ok(ctx.client.get(url))["findings_id"]
+    body = {"status": "needs_attention", "note": "No paperwork", "version": 1}
+    result = ok(ctx.client.post(f"{url}/review", json={**body, "findings_id": seen}))
     assert result["review"]["status"] == "needs_attention" and not result["review"]["stale"]
     ok(ctx.client.patch(f"{API}/shipments/{shipment['id']}", json={"version": 1, "mode": "air"}))
     assert ok(ctx.client.get(url))["review"]["stale"]
-    old = ctx.client.post(f"{url}/review", json={"status": "cleared", "version": 1})
+    old = ctx.client.post(
+        f"{url}/review", json={"status": "cleared", "version": 1, "findings_id": "x"}
+    )
     assert code(old) == "version_conflict"
 
 
@@ -55,7 +54,9 @@ def test_only_reviewers_may_review_and_other_organizations_see_nothing(ctx):
     url = f"{CHECKS}/{shipment['id']}"
     be(ctx, "operator")
     ok(ctx.client.get(url))
-    refused = ctx.client.post(f"{url}/review", json={"status": "cleared", "version": 1})
+    refused = ctx.client.post(
+        f"{url}/review", json={"status": "cleared", "version": 1, "findings_id": "x"}
+    )
     assert refused.status_code == 403
     other = factories.make_org("Org B")
     factories.make_user(other, "org_admin", email="b@example.com")

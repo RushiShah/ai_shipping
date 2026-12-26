@@ -3,7 +3,7 @@
 from datetime import UTC, datetime, timedelta
 from uuid import UUID
 
-from sqlalchemy import or_, select
+from sqlalchemy import or_, select, text
 from sqlalchemy.orm import Session
 
 from app.invoices.models import FreightInvoice
@@ -54,6 +54,10 @@ def detect(db: Session, org_id: UUID, now: datetime | None = None) -> int:
     """Open what is missing. The session's organization context must be set. Commits nothing."""
     now = now or datetime.now(UTC)
     today = now.date()
+    # One run at a time for an organization, so two cannot open the same case. Held to commit.
+    db.execute(
+        text("select pg_advisory_xact_lock(hashtextextended(:key, 0))"), {"key": f"detect:{org_id}"}
+    )
     known = set(
         db.scalars(
             select(ShipmentException.dedupe_key).where(

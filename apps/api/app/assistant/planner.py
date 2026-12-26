@@ -27,6 +27,15 @@ class Planner(Protocol):
 
 # A shipment reference or tracking number: letters then digits, such as NW-00012 or NTC000000001.
 _REFERENCE = re.compile(r"\b(?:[A-Za-z]{1,8}-){0,3}[A-Za-z]{1,8}-?\d[\w-]*\b")
+# Ordinary words that look like references: quarters, halves, years, standards.
+_NOT_A_REFERENCE = re.compile(r"(?:covid|fy|iso)-?\d+|[qh]-?[1-4]", re.IGNORECASE)
+
+
+def _is_reference(word: str) -> bool:
+    """A hyphen before a number, or a number of three digits or more."""
+    return bool(re.search(r"-\d|\d{3}", word)) and not _NOT_A_REFERENCE.fullmatch(word)
+
+
 _PRONOUN = re.compile(r"\b(it|its|that shipment|this shipment|the shipment)\b")
 _STOP = r"(?=$|[.?!,]| this | last | by | for | in the | with )"
 _FROM_TO = re.compile(rf"\bfrom ([A-Za-z][A-Za-z .'-]*?) to ([A-Za-z][A-Za-z .'-]*?){_STOP}")
@@ -60,7 +69,7 @@ class RulePlanner:
         def says(pattern: str) -> bool:
             return re.search(pattern, low) is not None
 
-        references = list(dict.fromkeys(_REFERENCE.findall(text)))
+        references = [w for w in dict.fromkeys(_REFERENCE.findall(text)) if _is_reference(w)]
         if not references and focus and _PRONOUN.search(low):
             references = [focus]
         calls: list[Call] = []

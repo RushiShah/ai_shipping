@@ -46,7 +46,8 @@ services:
     image: ai-shipping-api
     command: ["alembic", "upgrade", "head"]
     environment:
-      <<: *env
+      ENV: production
+      DATABASE_URL: postgresql+psycopg://logistics_owner:${OWNER_PASSWORD:?}@postgres:5432/logistics
       MIGRATION_DATABASE_URL: postgresql+psycopg://logistics_owner:${OWNER_PASSWORD:?}@postgres:5432/logistics
     depends_on:
       postgres:
@@ -63,7 +64,12 @@ services:
   worker:
     <<: *api
     command: ["python", "-m", "app.documents.worker"]
-    environment: *env
+    # Its own database login only: not the app's password, not the model or metrics keys.
+    environment:
+      ENV: production
+      DATABASE_URL: postgresql+psycopg://logistics_worker:${WORKER_PASSWORD:?}@postgres:5432/logistics
+      WORKER_DATABASE_URL: postgresql+psycopg://logistics_worker:${WORKER_PASSWORD:?}@postgres:5432/logistics
+      AUTOMATION_KILL_SWITCH: ${AUTOMATION_KILL_SWITCH:-false}
 
   web:
     build: apps/web

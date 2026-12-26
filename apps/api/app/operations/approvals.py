@@ -33,6 +33,10 @@ def _args(action: Action, values: dict):
         raise AppError(422, "validation_error", f"{where}: {first['msg']}") from None
 
 
+def _already_requested() -> AppError:
+    return AppError(409, "already_requested", "The same action is already waiting for approval")
+
+
 def request(context: Context, body: ActionIn) -> ActionRequestOut | PreviewOut:
     action = ACTIONS[body.action]
     if action.request_permission not in context.permissions:
@@ -44,6 +48,18 @@ def request(context: Context, body: ActionIn) -> ActionRequestOut | PreviewOut:
         context.db.rollback()
         return PreviewOut(preview=preview)
     _expire(context)
+    # Looked up before inserting: an insert would wait for an approval in progress, which is
+    # itself waiting for the record locked above.
+    waiting = context.db.scalar(
+        select(ActionRequest.id).where(
+            ActionRequest.organization_id == context.org_id,
+            ActionRequest.action == body.action,
+            ActionRequest.subject_id == subject.id,
+            ActionRequest.status == "pending",
+        )
+    )
+    if waiting:
+        raise _already_requested()
     row = ActionRequest(
         organization_id=context.org_id,
         action=body.action,
@@ -61,9 +77,7 @@ def request(context: Context, body: ActionIn) -> ActionRequestOut | PreviewOut:
         with context.db.begin_nested():
             context.db.add(row)
     except IntegrityError:
-        raise AppError(
-            409, "already_requested", "The same action is already waiting for approval"
-        ) from None
+        raise _already_requested() from None
     audit.log(context, "request_action", "action", row.id, after={"action": row.action})
     out = _out(context, [row])[0]
     context.db.commit()

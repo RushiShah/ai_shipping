@@ -105,7 +105,12 @@ function Review({ data, onSaved }: { data: Compliance; onSaved: () => void }) {
         void run(async () => {
           await api(`/compliance/shipments/${data.shipment_id}/review`, {
             method: "POST",
-            body: { status: outcome, note, version: data.version },
+            body: {
+              status: outcome,
+              note,
+              version: data.version,
+              findings_id: data.findings_id,
+            },
           });
           onSaved();
         }, "Recorded");

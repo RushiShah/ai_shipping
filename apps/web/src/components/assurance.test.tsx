@@ -37,6 +37,7 @@ const compliance = {
   reference: "SHP-1",
   version: 4,
   international: true,
+  findings_id: "abc123",
   findings: [
     { code: "missing_document", severity: "problem", message: "There is no packing list.", document_id: null },
   ],
@@ -60,6 +61,7 @@ describe("compliance", () => {
       status: "blocked",
       note: "",
       version: 4,
+      findings_id: "abc123",
     });
   });
 });
@@ -97,6 +99,22 @@ describe("reports", () => {
     );
     render(<Reports />);
     expect((await screen.findByRole("alert")).textContent).toContain("incomplete");
+  });
+
+  it("says why a download failed instead of saving the error as a file", async () => {
+    permissions = ["shipments:view", "reports:export"];
+    server((url) => (url.includes("history") ? { items: [], total: 0 } : report));
+    render(<Reports />);
+    const link = await screen.findByRole("link", { name: "Download CSV" });
+    vi.stubGlobal(
+      "fetch",
+      async () =>
+        new Response(JSON.stringify({ error: { code: "forbidden", message: "Not allowed now" } }), {
+          status: 403,
+        }),
+    );
+    fireEvent.click(link);
+    expect((await screen.findByRole("alert")).textContent).toContain("Not allowed now");
   });
 
   it("offers no files without the export permission", async () => {
