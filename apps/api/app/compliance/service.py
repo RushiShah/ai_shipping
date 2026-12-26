@@ -22,7 +22,9 @@ from app.shipments.models import Shipment, ShipmentItem, ShipmentParty
 
 def _grouped(context: Context, model, ids: list[UUID]) -> dict:
     found = defaultdict(list)
-    for row in context.db.scalars(select(model).where(model.shipment_id.in_(ids))):
+    for row in context.db.scalars(
+        select(model).where(model.shipment_id.in_(ids)).order_by(model.id)
+    ):
         found[row.shipment_id].append(row)
     return found
 

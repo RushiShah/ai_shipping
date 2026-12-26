@@ -35,6 +35,7 @@ class Settings(BaseSettings):
     demo_shipments: int = 500  # split 70/30 between the two demo organizations
     requests_per_minute: int = 600  # per session or address; 0 turns the limit off
     metrics_token: str = ""  # empty: there is no metrics endpoint
+    client_ip_header: str = ""  # set only behind a proxy that overwrites it
 
     @model_validator(mode="after")
     def _safe_in_production(self):

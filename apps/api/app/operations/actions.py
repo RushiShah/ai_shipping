@@ -53,7 +53,7 @@ class SupportArgs(Schema):
 
 
 class EscalateArgs(Schema):
-    severity: Severity = "high"
+    severity: Severity | None = None  # none: high, or what it already is if higher
 
 
 class NoArgs(Schema):
@@ -193,19 +193,30 @@ def _do_support(context: Context, subject: Subject, args: SupportArgs, version: 
     )
 
 
+_SEVERITY = ("low", "medium", "high", "critical")
+
+
+def _escalated(case, args: EscalateArgs) -> str:
+    wanted = args.severity or max(case.severity, "high", key=_SEVERITY.index)
+    if _SEVERITY.index(wanted) < _SEVERITY.index(case.severity):
+        raise _impossible("Escalating cannot lower the severity")
+    return wanted
+
+
 def _preview_escalate(context: Context, subject: Subject, args: EscalateArgs) -> list[str]:
     case = subject.record
     if case.resolved_at is not None:
         raise _impossible("This case is closed")
-    return [f"“{case.title}” is escalated with severity {args.severity}."]
+    return [f"“{case.title}” is escalated with severity {_escalated(case, args)}."]
 
 
 def _do_escalate(context: Context, subject: Subject, args: EscalateArgs, version: int) -> dict:
     _preview_escalate(context, subject, args)
     case = subject.record
-    cases.note(context, case, "status", f"Escalated with severity {args.severity}")
-    case.status, case.severity, case.version = "escalated", args.severity, case.version + 1
-    return {"simulated": True, "severity": args.severity}
+    severity = _escalated(case, args)
+    cases.note(context, case, "status", f"Escalated with severity {severity}")
+    case.status, case.severity, case.version = "escalated", severity, case.version + 1
+    return {"simulated": True, "severity": severity}
 
 
 def _preview_dispute(context: Context, subject: Subject, args: NoArgs) -> list[str]:

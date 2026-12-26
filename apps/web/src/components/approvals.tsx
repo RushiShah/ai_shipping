@@ -22,6 +22,8 @@ const SUBJECTS = { shipment: "shipments", exception: "exceptions", invoice: "inv
 export function Approvals() {
   const [status, setStatus] = useState("pending");
   const [page, setPage] = useState(1);
+  // Kept here: a request that failed leaves the list, and its card with it.
+  const [failed, setFailed] = useState<string | null>(null);
   const found = useLoad<Schemas["Page_ActionRequestOut_"]>("/actions", {
     status,
     page,
@@ -47,13 +49,18 @@ export function Approvals() {
           ))}
         </select>
       </Field>
+      {failed && (
+        <p role="alert" className="text-sm text-destructive">
+          {failed}
+        </p>
+      )}
       {found.error && <ErrorState error={found.error} retry={found.reload} />}
       {found.loading && <Loading />}
       {found.data?.items.length === 0 && <Empty>No requests here.</Empty>}
       <ul className="flex flex-col gap-3">
         {found.data?.items.map((request) => (
           <li key={request.id}>
-            <Card request={request} onDecided={found.reload} />
+            <Card request={request} onDecided={found.reload} onFailed={setFailed} />
           </li>
         ))}
       </ul>
@@ -64,14 +71,26 @@ export function Approvals() {
   );
 }
 
-function Card({ request, onDecided }: { request: Request; onDecided: () => void }) {
+function Card({
+  request,
+  onDecided,
+  onFailed,
+}: {
+  request: Request;
+  onDecided: () => void;
+  onFailed: (message: string | null) => void;
+}) {
   const [note, setNote] = useState("");
   const { busy, run, status } = useAction();
 
   function send(path: string, body?: object) {
     void run(async () => {
+      onFailed(null);
       try {
-        await api(`/actions/${request.id}/${path}`, { method: "POST", body });
+        const out = await api<Request>(`/actions/${request.id}/${path}`, { method: "POST", body });
+        if (out.status === "failed") {
+          onFailed(`${out.label} for ${out.subject_label} was not done: ${out.error}`);
+        }
       } finally {
         onDecided(); // a refusal usually means the request is no longer what is shown
       }

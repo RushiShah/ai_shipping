@@ -52,6 +52,7 @@ class Statement:
 class Result:
     statements: list[Statement]
     focus: str | None = None  # the shipment a follow-up question would mean
+    needs: tuple[str, ...] = ()  # permissions beyond the tool's that shaped what it found
 
 
 def say(kind: str, text: str, *links: Link) -> Statement:
@@ -472,7 +473,8 @@ def open_exceptions(context: Context, args: NoArgs) -> Result:
                 Link("exception", str(first.id), "open the case"),
             )
         )
-    return Result(out + _more(total, len(rows)))
+    needs = ("invoices:view",) if "invoices:view" in context.permissions else ()
+    return Result(out + _more(total, len(rows)), needs=needs)
 
 
 def operations_summary(context: Context, args: SummaryArgs) -> Result:

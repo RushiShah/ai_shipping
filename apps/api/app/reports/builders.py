@@ -229,7 +229,7 @@ def exceptions(context: Context, filters: Filters) -> Table:
     found, truncated = _capped(
         list(
             context.db.scalars(
-                query.order_by(ShipmentException.opened_at, ShipmentException.id).limit(
+                query.order_by(ShipmentException.opened_at.desc(), ShipmentException.id).limit(
                     MAX_ROWS + 1
                 )
             )

@@ -20,8 +20,9 @@ export function AutomationSwitch() {
       <h2 className="font-medium">Escalate overdue exceptions</h2>
       <p>
         When on, an open case past its due date is marked escalated without anyone approving it.
-        Nothing else is changed, nothing is sent, and each escalation is in the audit log. It is the
-        only thing that happens without approval.
+        Nothing else is changed, nothing is sent, and each escalation is in the audit log. No other
+        action is taken without approval. New cases are also opened automatically when a problem is
+        detected, whether this is on or off.
       </p>
       <p className="flex items-center gap-2">
         <Badge variant={on ? "secondary" : "outline"}>{on ? "On" : "Off"}</Badge>

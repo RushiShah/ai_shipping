@@ -23,7 +23,7 @@ const ARGUMENT: Partial<Record<string, { name: string; title: string; type?: str
 
 /** Preview first, then ask. Nothing happens until someone else approves it. */
 export function ActionRequest({ wanted }: { wanted: Recommendation }) {
-  const [value, setValue] = useState(wanted.action === "escalate_exception" ? "high" : "");
+  const [value, setValue] = useState("");
   const [reason, setReason] = useState(wanted.reason);
   const [preview, setPreview] = useState<string[] | null>(null);
   const [asked, setAsked] = useState(false);
@@ -39,7 +39,7 @@ export function ActionRequest({ wanted }: { wanted: Recommendation }) {
     const args: Record<string, string> = {};
     if (argument) args[argument.name] = value;
     if (wanted.action === "reassign_carrier") args.carrier_service_id = value;
-    if (wanted.action === "escalate_exception") args.severity = value;
+    if (wanted.action === "escalate_exception" && value) args.severity = value;
     void run(
       async () => {
         const out = await api<Schemas["PreviewOut"]>("/actions", {
@@ -84,6 +84,7 @@ export function ActionRequest({ wanted }: { wanted: Recommendation }) {
       {wanted.action === "escalate_exception" && (
         <Field label="New severity">
           <select className={selectClass} value={value} onChange={(e) => change(e.target.value)}>
+            <option value="">Keep, at least high</option>
             {SEVERITIES.map((s) => (
               <option key={s} value={s}>
                 {label(s)}

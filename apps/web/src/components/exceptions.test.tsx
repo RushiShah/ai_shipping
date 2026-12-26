@@ -72,7 +72,7 @@ const request = {
 };
 
 /** Answers reads by path, and records every write. */
-function server(pending: object = request) {
+function server(pending: object = request, answer: object = pending) {
   const writes: { url: string; method: string; body: Record<string, unknown> }[] = [];
   vi.stubGlobal("fetch", async (url: string, init: RequestInit) => {
     const reply = (data: object) => new Response(JSON.stringify(data), { status: 200 });
@@ -80,7 +80,7 @@ function server(pending: object = request) {
       const body = JSON.parse((init.body as string) ?? "{}");
       writes.push({ url, method: init.method, body });
       if (body.dry_run) return reply({ dry_run: true, preview: ["A message would be sent."] });
-      return reply(url.includes("/actions") ? pending : found);
+      return reply(url.includes("/actions") ? answer : found);
     }
     if (url.includes("/investigation")) return reply(investigation);
     if (url.includes("/actions")) return reply({ items: [pending], total: 1 });
@@ -123,6 +123,24 @@ describe("exception detail", () => {
     });
   });
 
+  it("leaves the severity to the server unless one is chosen", async () => {
+    permissions = ["exceptions:view", "approvals:view", "exceptions:update"];
+    const writes = server();
+    investigation.recommendations.push({
+      action: "escalate_exception",
+      label: "Escalate",
+      reason: "Overdue",
+      subject_id: "e1",
+    });
+    render(<ExceptionDetail id="e1" />);
+    fireEvent.click(await screen.findByRole("button", { name: "Investigate" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Escalate" }));
+    fireEvent.click(screen.getByRole("button", { name: "Preview" }));
+    await waitFor(() => expect(writes).toHaveLength(1));
+    expect(writes[0].body.args).toEqual({});
+    investigation.recommendations.pop();
+  });
+
   it("offers no changes to someone who may only look", async () => {
     permissions = ["exceptions:view"];
     server();
@@ -143,6 +161,15 @@ describe("approvals", () => {
     await waitFor(() => expect(writes).toHaveLength(1));
     expect(writes[0].url).toContain("/actions/a1/decide");
     expect(writes[0].body).toEqual({ decision: "approve", note: "Fine" });
+  });
+
+  it("keeps the reason on screen when an approved action could not be done", async () => {
+    server(request, { ...request, status: "failed", error: "The carrier service is not active" });
+    render(<Approvals />);
+    fireEvent.click(await screen.findByRole("button", { name: "Approve" }));
+    expect((await screen.findByRole("alert")).textContent).toContain(
+      "The carrier service is not active",
+    );
   });
 
   it("offers no decision to someone who may not make one", async () => {

@@ -10,7 +10,7 @@ from uuid import UUID
 
 import anthropic
 from pydantic import ValidationError
-from sqlalchemy import delete, func, select, text
+from sqlalchemy import delete, func, select, text, true
 
 from app.assistant import tools
 from app.assistant.llm_planner import ClaudePlanner, PlanUnavailable
@@ -92,11 +92,13 @@ def _limit_rate(context: Context) -> None:
         raise AppError(429, "too_many_questions", "Wait a minute before asking again")
 
 
-def _forget_old(context: Context) -> None:
+def _forget_old(context: Context, keep: UUID | None = None) -> None:
     before = datetime.now(UTC) - timedelta(days=settings.assistant_retention_days)
     context.db.execute(
         delete(Conversation).where(
-            Conversation.organization_id == context.org_id, Conversation.updated_at < before
+            Conversation.organization_id == context.org_id,
+            Conversation.updated_at < before,
+            Conversation.id != keep if keep else true(),
         )
     )
 
@@ -159,6 +161,7 @@ def _section(run: dict, result: tools.Result | None) -> dict[str, Any]:
         "as_of": datetime.now(UTC).isoformat(),
         "statements": statements,
         "from_records": result is not None,  # a refusal holds nothing to hide later
+        "needs": list(result.needs) if result is not None else [],
     }
 
 
@@ -190,7 +193,7 @@ def ask(context: Context, question: str, conversation_id: UUID | None) -> AskOut
         "focus": focus,
     }
 
-    _forget_old(context)
+    _forget_old(context, keep=conversation_id)
     if conversation_id:
         conversation = _load(context, conversation_id)
         conversation.updated_at = datetime.now(UTC)
@@ -225,6 +228,8 @@ def _still_visible(context: Context, message: Message, section: dict) -> bool:
     tool = tools.REGISTRY.get(section["tool"])
     if tool is None or not tools.allowed(context, tool):
         return False
+    if not set(section.get("needs", ())) <= context.permissions:
+        return False
     if context.project_ids is None:
         return True
     return message.projects is not None and set(message.projects) <= {
@@ -237,8 +242,8 @@ def _message(context: Context, message: Message, trace: list[ToolRunOut]) -> Mes
     if message.answer is not None:
         sections = []
         for stored in message.answer["sections"]:
-            section = {k: v for k, v in stored.items() if k != "from_records"}
-            if stored.get("from_records", True) and not _still_visible(context, message, section):
+            section = {k: v for k, v in stored.items() if k not in ("from_records", "needs")}
+            if stored.get("from_records", True) and not _still_visible(context, message, stored):
                 gone = tools.say("missing", "This information is no longer available to you.")
                 section = {**section, "statements": [asdict(gone)]}
                 trace = [t.model_copy(update={"args": {}}) for t in trace]

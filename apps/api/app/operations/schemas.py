@@ -2,7 +2,7 @@ from datetime import datetime
 from typing import Annotated, Any, Literal
 from uuid import UUID
 
-from pydantic import Field, StringConstraints
+from pydantic import AwareDatetime, Field, StringConstraints
 
 from app.assistant.schemas import StatementOut
 from app.identity.schemas import Schema
@@ -33,7 +33,7 @@ class CaseUpdateIn(Schema):
     severity: Severity | None = None
     status: CaseStatus | None = None
     owner_id: UUID | None = None
-    due_at: datetime | None = None
+    due_at: AwareDatetime | None = None
     resolution: Text | None = None
 
 

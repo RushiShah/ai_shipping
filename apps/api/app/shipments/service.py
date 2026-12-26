@@ -10,6 +10,7 @@ from app.carriers.models import Carrier, CarrierService
 from app.errors import AppError
 from app.identity.deps import Context
 from app.identity.models import Organization, Project, User
+from app.operations import scope as operations
 from app.pricing import service as pricing
 from app.risk import queries as risk_queries
 from app.risk import service as risk
@@ -391,6 +392,7 @@ def apply_update(context: Context, shipment_id: UUID, data: ShipmentUpdateIn) ->
     before = _snapshot(shipment)
     estimate = shipment.estimated_delivery
     carrier = shipment.carrier_id
+    project = shipment.project_id
     basis = _risk_inputs(shipment)
     priced_from = _price_inputs(context, shipment)
     for name, value in data.model_dump(exclude_unset=True, exclude={"version", *CHILDREN}).items():
@@ -407,6 +409,8 @@ def apply_update(context: Context, shipment_id: UUID, data: ShipmentUpdateIn) ->
     shipment.updated_at = datetime.now(UTC)
     _flush(context)
     _write_children(context, shipment, data)
+    if shipment.project_id != project:
+        operations.move_shipment(context.db, shipment.id, shipment.project_id)
     if shipment.estimated_delivery != estimate:
         _add_estimate(context, shipment, "manual")
     if pricing.awaiting_pickup(context.db, shipment) and (

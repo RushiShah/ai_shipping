@@ -90,6 +90,15 @@ describe("reports", () => {
     );
   });
 
+  it("warns when only part of the records are included", async () => {
+    permissions = ["shipments:view"];
+    server((url) =>
+      url.includes("history") ? { items: [], total: 0 } : { ...report, truncated: true },
+    );
+    render(<Reports />);
+    expect((await screen.findByRole("alert")).textContent).toContain("incomplete");
+  });
+
   it("offers no files without the export permission", async () => {
     permissions = ["shipments:view"];
     server((url) => (url.includes("history") ? { items: [], total: 0 } : report));

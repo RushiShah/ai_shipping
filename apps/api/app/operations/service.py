@@ -25,6 +25,7 @@ from app.operations.schemas import (
     Ref,
 )
 from app.pagination import Page, PageParams, paginate
+from app.shipments import repository as repo
 from app.shipments import service as shipments
 from app.shipments.models import Shipment
 
@@ -190,6 +191,22 @@ def create(context: Context, body: CaseIn) -> CaseDetail:
     return _finish(context, case.id)
 
 
+def _nothing_newer(context: Context, case: ShipmentException) -> None:
+    """One open case for one detected problem: an old one is not reopened beside a new one."""
+    if case.dedupe_key is None:
+        return
+    other = context.db.scalar(
+        select(ShipmentException.id).where(
+            ShipmentException.organization_id == context.org_id,
+            ShipmentException.dedupe_key == case.dedupe_key,
+            ShipmentException.resolved_at.is_(None),
+            ShipmentException.id != case.id,
+        )
+    )
+    if other:
+        raise AppError(409, "already_open", "A newer case for this problem is already open")
+
+
 def update(context: Context, case_id: UUID, body: CaseUpdateIn) -> CaseDetail:
     case = load(context, case_id, lock=True)
     if case.version != body.version:
@@ -227,6 +244,7 @@ def update(context: Context, case_id: UUID, body: CaseUpdateIn) -> CaseDetail:
                 raise AppError(422, "resolution_required", "Say how it was resolved")
             case.resolved_at = datetime.now(UTC)
         else:
+            _nothing_newer(context, case)
             case.resolved_at = None
         note(
             context,
@@ -299,7 +317,7 @@ def investigate(context: Context, case_id: UUID) -> InvestigationOut:
     evidence: list[tools.Statement] = []
     shipment = None
     if case.shipment_id and "shipments:view" in context.permissions:
-        shipment = context.db.get(Shipment, case.shipment_id)
+        shipment = context.db.scalar(repo.visible(context).where(Shipment.id == case.shipment_id))
         if shipment is not None:
             found = tools.shipment_status(
                 context, tools.ReferenceArgs(reference=shipment.reference)

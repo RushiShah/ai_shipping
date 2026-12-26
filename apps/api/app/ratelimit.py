@@ -21,11 +21,25 @@ def reset() -> None:
     _counts.clear()
 
 
-def _key(request: Request) -> str:
-    cookie = request.cookies.get("session")
-    if cookie:
-        return sha256(cookie.encode()).hexdigest()
+def _address(request: Request) -> str:
+    # Only a header the deployment's own proxy writes is believed, and only when configured.
+    if settings.client_ip_header:
+        if given := request.headers.get(settings.client_ip_header):
+            return given[:64]
     return request.client.host if request.client else "unknown"
+
+
+def _buckets(request: Request, limit: int) -> list[tuple[str, int]]:
+    """A signed-in session has its own allowance. A cookie is only a claim, so the address
+    has a ceiling too, high enough for an office sharing one."""
+    address = _address(request)
+    cookie = request.cookies.get("session")
+    if not cookie:
+        return [(f"anonymous {address}", limit), (f"address {address}", limit * 5)]
+    return [
+        (f"session {sha256(cookie.encode()).hexdigest()}", limit),
+        (f"address {address}", limit * 5),
+    ]
 
 
 def _over(key: str, limit: int) -> bool:
@@ -42,7 +56,11 @@ def install_rate_limit(app: FastAPI) -> None:
     @app.middleware("http")
     async def _limit(request: Request, call_next):
         limit = settings.requests_per_minute
-        if limit and request.url.path not in _UNCOUNTED and _over(_key(request), limit):
+        over = False
+        if limit and request.url.path not in _UNCOUNTED:
+            # Every bucket is counted, so none can be skipped by filling another first.
+            over = any([_over(key, most) for key, most in _buckets(request, limit)])
+        if over:
             response = error_response(429, "rate_limited", "Too many requests. Wait a minute")
             response.headers["Retry-After"] = str(60 - int(time.time() % 60))
             return response

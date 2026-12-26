@@ -29,6 +29,12 @@ def _build(context: Context, kind: str, filters: Filters) -> ReportOut:
             422, "validation_error", f"This report cannot be filtered by {', '.join(unusable)}"
         )
     table = report.build(context, filters)
+    if table.truncated:  # first, because the totals below it cover only these rows
+        table.summary.insert(
+            0,
+            f"Only the first {len(table.rows)} rows are included, and the figures cover only "
+            "those. Narrow the filters.",
+        )
     return ReportOut(
         kind=kind,
         title=report.title,

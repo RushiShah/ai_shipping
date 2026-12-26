@@ -64,7 +64,7 @@ class ClaudePlanner:
                 betas=["server-side-fallback-2026-07-01"],
                 fallbacks="default",
             )
-        except anthropic.APIError as error:
+        except Exception as error:  # a missing key is a TypeError, not an API error
             log.warning("planner unavailable: %s", type(error).__name__)
             raise PlanUnavailable from None
         if reply.stop_reason in _UNFINISHED:

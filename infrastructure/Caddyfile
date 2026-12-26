@@ -1,5 +1,8 @@
 {$SITE_ADDRESS} {
 	encode gzip
 	header Strict-Transport-Security "max-age=31536000"
-	reverse_proxy web:3000
+	reverse_proxy web:3000 {
+		# Overwritten on every request, so the API can trust it for rate limits.
+		header_up X-Client-IP {remote_host}
+	}
 }

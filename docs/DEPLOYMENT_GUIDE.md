@@ -41,7 +41,8 @@ Take a backup before.
 | `ASSISTANT_PLANNER`, `ANTHROPIC_API_KEY`, `ASSISTANT_MODEL` | See [AI agent design](AI_AGENT_DESIGN.md) |
 | `AUTOMATION_KILL_SWITCH` | Stops the automatic escalation everywhere |
 | `METRICS_TOKEN` | 20+ characters turns on `GET /api/v1/metrics` with `Authorization: Bearer` |
-| `REQUESTS_PER_MINUTE` | Per session or address in each API process; default 600, 0 off |
+| `REQUESTS_PER_MINUTE` | Per signed-in session in each API process (one address: five times this); default 600, 0 off |
+| `CLIENT_IP_HEADER` | Header the proxy writes with the visitor's address; the compose file sets `X-Client-IP`. Leave empty unless your own proxy overwrites it |
 
 ## Backup and restore
 

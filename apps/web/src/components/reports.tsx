@@ -73,6 +73,11 @@ export function Reports() {
       {found.loading && <Loading />}
       {found.data && (
         <>
+          {found.data.truncated && (
+            <p role="alert" className="text-sm text-destructive">
+              This report is incomplete. Narrow the filters to include every record.
+            </p>
+          )}
           <ul aria-label="Summary" className="text-sm">
             {found.data.summary.map((line) => (
               <li key={line}>{line}</li>

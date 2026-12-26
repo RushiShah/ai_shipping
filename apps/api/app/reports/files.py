@@ -36,6 +36,8 @@ def _about(report: ReportOut) -> list[str]:
 def _csv(report: ReportOut) -> bytes:
     rows: list[list[object]] = [[*report.columns]]
     rows += [[*r] for r in report.rows]
+    if report.truncated:
+        rows.append([report.summary[0]])
     return write_csv(rows)
 
 
@@ -57,17 +59,34 @@ def _xlsx(report: ReportOut) -> bytes:
     return out.getvalue()
 
 
+def _drawable(value: str) -> bool:
+    """The built-in PDF fonts hold Western European letters only."""
+    try:
+        value.encode("cp1252")
+    except UnicodeEncodeError:
+        return False
+    return True
+
+
 def _pdf(report: ReportOut) -> bytes:
     styles = getSampleStyleSheet()
     cell = styles["BodyText"].clone("cell", fontSize=7, leading=9)
 
+    everything = [*_about(report), *(v for row in report.rows for v in row)]
+    unreadable = not all(_drawable(v) for v in everything)
+
     def text(value: str, style=cell) -> Paragraph:
-        return Paragraph(escape(value), style)
+        shown = value.encode("cp1252", "replace").decode("cp1252")
+        return Paragraph(escape(shown), style)
 
     out = io.BytesIO()
-    page = SimpleDocTemplate(out, pagesize=landscape(A4), title=report.title)
+    subject = "cannot-show: some characters" if unreadable else report.title
+    page = SimpleDocTemplate(out, pagesize=landscape(A4), title=report.title, subject=subject)
     story: list[Flowable] = [text(report.title, styles["Title"])]
     story += [text(line, styles["BodyText"]) for line in _about(report)]
+    if unreadable:
+        note = "Some characters cannot be shown in a PDF and appear as ?. CSV and Excel keep them."
+        story.append(text(note, styles["BodyText"]))
     story.append(Spacer(1, 12))
     if report.rows:
         table = PdfTable(
