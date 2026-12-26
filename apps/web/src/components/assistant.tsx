@@ -155,7 +155,7 @@ function Answer({
   const answer = message.answer;
   if (!answer) return null;
   return (
-    <div className="flex flex-col gap-3 rounded border p-3 text-sm">
+    <div className="flex flex-col gap-3 panel p-3 text-sm">
       {answer.sections.map((section, i) => (
         <section key={i} className="flex flex-col gap-2">
           <h2 className="font-medium">{section.title}</h2>

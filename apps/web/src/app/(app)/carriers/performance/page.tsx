@@ -130,7 +130,7 @@ function Figures({
       </p>
 
       {data.underperforming.length > 0 && (
-        <section aria-label="Underperforming routes" className="rounded border p-3 text-sm">
+        <section aria-label="Underperforming routes" className="panel p-3 text-sm">
           <h2 className="mb-1 font-medium">Underperforming routes</h2>
           <ul className="flex flex-col gap-1">
             {data.underperforming.map((u) => {
@@ -244,7 +244,7 @@ function Behind({ title, query, onClose }: Drill & { onClose: () => void }) {
   });
 
   return (
-    <section aria-label="Shipments behind the figure" className="rounded border p-3 text-sm">
+    <section aria-label="Shipments behind the figure" className="panel p-3 text-sm">
       <div className="mb-2 flex items-center justify-between gap-3">
         <h2 className="font-medium">{title}</h2>
         <Button variant="outline" size="sm" onClick={onClose}>

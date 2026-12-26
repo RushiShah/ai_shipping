@@ -13,7 +13,7 @@ export function Field({ label, children }: { label: string; children: React.Reac
   );
 }
 
-export const selectClass = "h-8 rounded-lg border border-input bg-background px-2 text-sm";
+export const selectClass = "h-8 rounded-lg border border-input bg-card px-2 text-sm";
 
 /** Runs a write, reporting success or the server's reason for refusing. */
 export function useAction() {

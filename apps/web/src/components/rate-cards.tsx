@@ -48,7 +48,7 @@ export function RateCardList({
   return (
     <ul className="flex flex-col gap-3 text-sm">
       {cards.map((card) => (
-        <li key={card.id} className="rounded border p-3">
+        <li key={card.id} className="panel p-3">
           <p className="flex flex-wrap items-center gap-2 font-medium">
             <span>
               {card.service_name}: {card.origin_country} → {card.destination_country}
@@ -204,7 +204,7 @@ function AddRateCard({
   const amount = { type: "number", min: "0", step: "0.01", required: true };
 
   return (
-    <details className="rounded border p-3">
+    <details className="panel p-3">
       <summary className="cursor-pointer text-sm font-medium">Add a rate card</summary>
       <form onSubmit={submit} className="mt-3 flex flex-col gap-3">
         <div className="flex flex-wrap gap-3">
@@ -316,7 +316,7 @@ function ImportRateCards({ onImported }: { onImported: () => void }) {
   }
 
   return (
-    <details className="rounded border p-3 text-sm">
+    <details className="panel p-3 text-sm">
       <summary className="cursor-pointer font-medium">Import rate cards from CSV</summary>
       <div className="mt-3 flex flex-col gap-3">
         <p>One row per weight band or surcharge. Nothing is saved unless every row is valid.</p>

@@ -63,7 +63,7 @@ export function ActionRequest({ wanted }: { wanted: Recommendation }) {
 
   return (
     <form
-      className="flex flex-col gap-3 rounded border p-3 text-sm"
+      className="flex flex-col gap-3 panel p-3 text-sm"
       onSubmit={(e) => {
         e.preventDefault();
         send(true);

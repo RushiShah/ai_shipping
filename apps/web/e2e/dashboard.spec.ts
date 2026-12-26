@@ -10,8 +10,13 @@ async function signIn(page: Page, email: string) {
   await expect(page.getByRole("heading", { name: "Control Tower" })).toBeVisible();
 }
 
+async function openFilters(page: Page) {
+  await page.getByText("Filters", { exact: true }).click();
+}
+
 test("each tile matches the list it links to, with filters kept", async ({ page }) => {
   await signIn(page, "ops_manager@northwind.example");
+  await openFilters(page);
   await page.getByRole("combobox", { name: "Mode" }).selectOption("road");
   await page.getByRole("button", { name: "Apply filters" }).click();
   await expect(page).toHaveURL(/mode=road/);
@@ -48,6 +53,7 @@ test("never shows the previous filter's numbers while new ones load", async ({ p
     await held;
     await route.continue();
   });
+  await openFilters(page);
   await page.getByRole("combobox", { name: "Mode" }).selectOption("road");
   await page.getByRole("button", { name: "Apply filters" }).click();
   await expect(page).toHaveURL(/mode=road/);
@@ -58,6 +64,7 @@ test("never shows the previous filter's numbers while new ones load", async ({ p
 
 test("searching by reference narrows the dashboard", async ({ page }) => {
   await signIn(page, "ops_manager@northwind.example");
+  await openFilters(page);
   await page.getByRole("textbox", { name: "Reference or tracking" }).fill("NW-00001");
   await page.getByRole("button", { name: "Apply filters" }).click();
   await expect(page.getByRole("link", { name: /^Total shipments/ })).toContainText("1");

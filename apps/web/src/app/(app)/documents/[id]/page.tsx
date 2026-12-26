@@ -35,7 +35,7 @@ export default function DocumentPage() {
   return (
     <div className="flex flex-col gap-4">
       <div className="flex flex-wrap items-center gap-2">
-        <h1 className="text-xl font-semibold">{doc.filename}</h1>
+        <h1 className="text-2xl font-semibold tracking-tight">{doc.filename}</h1>
         <Badge variant={doc.status === "failed" ? "destructive" : "outline"}>
           {label(doc.status)}
         </Badge>

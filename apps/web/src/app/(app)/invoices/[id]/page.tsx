@@ -50,7 +50,7 @@ export default function InvoicePage() {
   return (
     <div className="flex flex-col gap-4">
       <div className="flex flex-wrap items-center gap-2">
-        <h1 className="text-xl font-semibold">
+        <h1 className="text-2xl font-semibold tracking-tight">
           {invoice.invoice_number ? `Invoice ${invoice.invoice_number}` : invoice.filename}
         </h1>
         <Badge variant={invoice.status === "failed" ? "destructive" : "outline"}>

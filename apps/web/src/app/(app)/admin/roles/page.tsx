@@ -89,7 +89,7 @@ function RoleEditor({
   }
 
   return (
-    <details className="rounded border p-3">
+    <details className="panel p-3">
       <summary className="cursor-pointer font-medium">
         {role.name}{" "}
         <span className="text-sm font-normal text-muted-foreground">

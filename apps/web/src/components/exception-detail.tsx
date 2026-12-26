@@ -29,7 +29,7 @@ export function ExceptionDetail({ id }: { id: string }) {
   return (
     <div className="flex max-w-3xl flex-col gap-6">
       <div className="flex flex-col gap-2">
-        <h1 className="text-xl font-semibold">{item.title}</h1>
+        <h1 className="text-2xl font-semibold tracking-tight">{item.title}</h1>
         <p className="flex flex-wrap items-center gap-2 text-sm">
           <Badge variant="secondary">{label(item.status)}</Badge>
           <Badge variant="outline">{label(item.severity)}</Badge>

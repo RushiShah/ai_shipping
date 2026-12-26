@@ -98,7 +98,7 @@ function Card({
   }
 
   return (
-    <article className="flex flex-col gap-2 rounded border p-3 text-sm">
+    <article className="flex flex-col gap-2 panel p-3 text-sm">
       <p className="flex flex-wrap items-center gap-2">
         <span className="font-medium">{request.label}</span>
         <Link

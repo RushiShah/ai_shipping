@@ -1,15 +1,18 @@
 import { Badge } from "@/components/ui/badge";
 import { label } from "@/lib/status";
 
-const PROBLEM = new Set(["delayed", "exception", "lost", "damaged", "customs_hold"]);
+const PROBLEM = new Set(["exception", "lost", "damaged"]);
+const ATTENTION = new Set(["delayed", "customs_hold"]);
 
 /** Status is always written out; colour only reinforces it. */
 export function StatusBadge({ status }: { status: string }) {
   const variant = PROBLEM.has(status)
     ? "destructive"
-    : status === "delivered"
-      ? "default"
-      : "secondary";
+    : ATTENTION.has(status)
+      ? "warning"
+      : status === "delivered"
+        ? "success"
+        : "secondary";
   return <Badge variant={variant}>{label(status)}</Badge>;
 }
 
@@ -26,10 +29,10 @@ export function FlagBadges({
 }) {
   return (
     <>
-      {delayed && status !== "delayed" && <Badge variant="destructive">Delayed</Badge>}
+      {delayed && status !== "delayed" && <Badge variant="warning">Delayed</Badge>}
       {atRisk && (
         <Badge
-          variant="outline"
+          variant="warning"
           title="Missed step, held, quiet or otherwise likely to be late"
         >
           At risk

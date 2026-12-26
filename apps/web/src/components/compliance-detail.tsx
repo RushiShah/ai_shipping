@@ -26,7 +26,7 @@ export function ComplianceDetail({ id }: { id: string }) {
 
   return (
     <div className="flex max-w-3xl flex-col gap-5 text-sm">
-      <h1 className="text-xl font-semibold">
+      <h1 className="text-2xl font-semibold tracking-tight">
         Compliance:{" "}
         <Link href={`/shipments/${id}`} className="underline">
           {data.reference}

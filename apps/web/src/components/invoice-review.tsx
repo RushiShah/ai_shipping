@@ -112,7 +112,7 @@ export function InvoiceReview({
         {flags.length} {flags.length === 1 ? "flag" : "flags"}
       </p>
       {invoice.returned_note && (
-        <p className="rounded border p-3 text-sm">Sent back: {invoice.returned_note}</p>
+        <p className="panel p-3 text-sm">Sent back: {invoice.returned_note}</p>
       )}
       <Outcome invoice={invoice} />
       {overall.length > 0 && <ul className="flex flex-col gap-2">{overall.map(item)}</ul>}
@@ -131,7 +131,7 @@ export function InvoiceReview({
       ))}
 
       {(invoice.loose ?? []).length > 0 && (
-        <section className="flex flex-col gap-2 rounded border p-3">
+        <section className="flex flex-col gap-2 panel p-3">
           <h2 className="font-medium">Not tied to a shipment</h2>
           <Lines lines={invoice.loose ?? []} money={money} />
           <ul className="flex flex-col gap-2">
@@ -215,7 +215,7 @@ function Outcome({ invoice }: { invoice: Invoice }) {
         </p>
       )}
       {summary && (
-        <section className="flex flex-col gap-2 rounded border p-3">
+        <section className="flex flex-col gap-2 panel p-3">
           <h2 className="font-medium">For the carrier</h2>
           <pre className="text-sm whitespace-pre-wrap">{summary}</pre>
           <div className="flex gap-2">
@@ -282,7 +282,7 @@ function SectionCard({
   const [choosing, setChoosing] = useState(false);
   const named = section.tracking_number ?? section.reference ?? "no number";
   return (
-    <section className="flex flex-col gap-2 rounded border p-3">
+    <section className="flex flex-col gap-2 panel p-3">
       <h2 className="font-medium">
         {section.shipment ? (
           <Link href={`/shipments/${section.shipment.id}`} className="underline">
@@ -474,7 +474,7 @@ function Recommend({
   const send = (action: "approve" | "dispute") =>
     void act("recommend", { action, note }, "Recommended");
   return (
-    <section className="flex flex-col gap-2 rounded border p-3">
+    <section className="flex flex-col gap-2 panel p-3">
       <h2 className="font-medium">Recommend</h2>
       <Input
         aria-label="Note for the approver"
@@ -511,7 +511,7 @@ function Decide({ invoice, busy, act }: { invoice: Invoice; busy: boolean; act: 
     );
   }
   return (
-    <section className="flex flex-col gap-2 rounded border p-3">
+    <section className="flex flex-col gap-2 panel p-3">
       <h2 className="font-medium">Decide</h2>
       <Button
         className="self-start"

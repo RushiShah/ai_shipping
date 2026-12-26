@@ -21,7 +21,7 @@ export function Article({ id }: { id: string }) {
 
   return (
     <article className="flex max-w-3xl flex-col gap-4 text-sm">
-      <h1 className="text-xl font-semibold">{article.title}</h1>
+      <h1 className="text-2xl font-semibold tracking-tight">{article.title}</h1>
       <p className="flex flex-wrap items-center gap-2">
         <Badge variant={article.status === "approved" ? "secondary" : "outline"}>
           {label(article.status)}

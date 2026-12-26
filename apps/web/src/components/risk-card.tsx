@@ -11,7 +11,7 @@ function anchor(evidence: Record<string, unknown>): string | null {
 }
 
 export function LevelBadge({ level }: { level: string }) {
-  return <Badge variant={level === "high" ? "destructive" : "outline"}>{label(level)} risk</Badge>;
+  return <Badge variant={level === "high" ? "destructive" : "warning"}>{label(level)} risk</Badge>;
 }
 
 export function RiskCard({

@@ -209,7 +209,7 @@ function AddUser({ roles, onAdded }: { roles: Schemas["RoleOut"][]; onAdded: () 
   }
 
   return (
-    <form onSubmit={submit} className="mb-6 flex flex-col gap-3 rounded border p-4">
+    <form onSubmit={submit} className="mb-6 flex flex-col gap-3 panel p-4">
       <h2 className="font-medium">Add a user</h2>
       <div className="flex flex-wrap gap-3">
         <Field label="Email">
@@ -248,7 +248,7 @@ function AddUser({ roles, onAdded }: { roles: Schemas["RoleOut"][]; onAdded: () 
       )}
       {status}
       {temporary && (
-        <p role="status" className="rounded border p-3 text-sm">
+        <p role="status" className="panel p-3 text-sm">
           Temporary password for {temporary.email}: <code data-testid="temporary-password">{temporary.password}</code>
           <br />
           It is shown only once. Share it securely; they must change it at first sign-in.

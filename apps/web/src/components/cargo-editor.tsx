@@ -37,7 +37,7 @@ export function CargoEditor({
   }
 
   return (
-    <details className="rounded border p-4">
+    <details className="panel p-4">
       <summary className="cursor-pointer font-medium">Edit parties and cargo</summary>
       <form onSubmit={submit} className="mt-3 flex flex-col gap-3">
         <PartyFields parties={shipment.parties} addresses={shipment.addresses} />

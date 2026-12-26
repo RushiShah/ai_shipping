@@ -1,5 +1,6 @@
 "use client";
 
+import { BellOff, CircleCheck, Clock, Gauge, Hourglass, Package, Siren, SlidersHorizontal, TriangleAlert, Truck } from "lucide-react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useState } from "react";
@@ -23,7 +24,7 @@ export default function ControlTowerPage() {
   const { can } = useSession();
   return (
     <>
-      <h1 className="mb-4 text-xl font-semibold">Control Tower</h1>
+      <h1 className="mb-4 text-2xl font-semibold tracking-tight">Control Tower</h1>
       {can("dashboard:view") ? (
         <Suspense fallback={<Loading />}>
           <Dashboard />
@@ -54,14 +55,23 @@ function Dashboard() {
   return (
     <div className="flex flex-col gap-4">
       <DemoControls onChanged={dashboard.reload} />
-      <ShipmentFilters
-        attention={false}
-        value={filters}
-        onChange={(next) => {
-          const params = filtersToParams(next);
-          router.push(params.size ? `/?${params}` : "/");
-        }}
-      />
+      {/* Folded away so the figures come first; left open while a filter is applied. */}
+      <details key={query} open={query !== ""} className="panel px-4 py-3">
+        <summary className="flex items-center gap-2 text-sm font-medium">
+          <SlidersHorizontal aria-hidden className="size-4 text-primary" />
+          Filters
+        </summary>
+        <div className="pt-3 [&>form]:mb-0">
+          <ShipmentFilters
+            attention={false}
+            value={filters}
+            onChange={(next) => {
+              const params = filtersToParams(next);
+              router.push(params.size ? `/?${params}` : "/");
+            }}
+          />
+        </div>
+      </details>
       {dashboard.error && <ErrorState error={dashboard.error} retry={dashboard.reload} />}
       {!data && !dashboard.error && <Loading />}
       {data && <Figures data={data} filters={filters} />}
@@ -79,40 +89,40 @@ function Figures({ data, filters }: { data: Schemas["Dashboard"]; filters: Filte
 
   return (
     <>
-      <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
-        <Tile label="Total shipments" value={counts.total} href={link({})} />
-        <Tile label="In transit" value={counts.in_transit} href={link({ flag: "in_transit" })} />
+      <div className="grid grid-cols-2 gap-3 md:grid-cols-4 xl:grid-cols-5">
+        <Tile label="Total shipments" icon={Package} value={counts.total} href={link({})} />
+        <Tile label="In transit" icon={Truck} value={counts.in_transit} href={link({ flag: "in_transit" })} />
         <Tile
-          label="Pending pickup"
+          label="Pending pickup" icon={Clock}
           value={counts.pending_pickup}
           href={link({ flag: "pending_pickup" })}
         />
         <Tile
-          label="Delivered"
+          label="Delivered" icon={CircleCheck}
           value={counts.delivered}
           href={link({ status: ["delivered"] })}
         />
         <Tile
-          label="Delayed"
+          label="Delayed" icon={Hourglass} tone="warning"
           value={counts.delayed}
           href={link({ flag: "delayed" })}
           note="Marked delayed, or past the estimated delivery date"
         />
         <Tile
-          label="At risk"
+          label="At risk" icon={TriangleAlert} tone="warning"
           value={counts.at_risk}
           href={link({ flag: "at_risk" })}
           note="Missed step, held, quiet or otherwise likely to be late"
         />
         <Tile
-          label="No recent update"
+          label="No recent update" icon={BellOff} tone="warning"
           value={counts.stale}
           href={link({ flag: "stale" })}
           note="With the carrier and quiet for longer than usual"
         />
-        <Tile label="Exceptions" value={counts.exception} href={link({ flag: "exception" })} />
+        <Tile label="Exceptions" icon={Siren} tone="danger" value={counts.exception} href={link({ flag: "exception" })} />
         <Tile
-          label="On-time delivery"
+          label="On-time delivery" icon={Gauge}
           value={onTime.rate === null ? "No data" : percent(onTime.rate)}
           note={`${onTime.on_time} of ${onTime.delivered} delivered`}
         />
@@ -152,7 +162,7 @@ function Figures({ data, filters }: { data: Schemas["Dashboard"]; filters: Filte
       <ShipmentMap points={data.locations} />
 
       <div className="grid gap-4 lg:grid-cols-2">
-        <section className="rounded border p-4">
+        <section className="panel p-4">
           <h2 className="mb-2 font-medium">By status</h2>
           {statuses.length === 0 && <Empty>No shipments.</Empty>}
           <ul className="flex flex-col gap-1 text-sm">
@@ -171,7 +181,7 @@ function Figures({ data, filters }: { data: Schemas["Dashboard"]; filters: Filte
           </ul>
         </section>
 
-        <section className="rounded border p-4">
+        <section className="panel p-4">
           <h2 className="mb-2 font-medium">Recent events</h2>
           {data.recent_events.length === 0 && <Empty>No events.</Empty>}
           <ul aria-label="Recent events" className="flex flex-col gap-1 text-sm">
@@ -195,7 +205,7 @@ function Figures({ data, filters }: { data: Schemas["Dashboard"]; filters: Filte
         </section>
       </div>
 
-      <section className="rounded border p-4">
+      <section className="panel p-4">
         <h2 className="mb-2 font-medium">Carriers</h2>
         {data.carriers.length === 0 ? (
           <Empty>No shipments.</Empty>

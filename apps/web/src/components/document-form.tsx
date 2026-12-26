@@ -163,7 +163,7 @@ export function DocumentForm({
         <legend className="mb-2 font-medium">{group.title}</legend>
         {doc.missing.includes(group.name) && Flags({ path: group.name })}
         {list.map((row, i) => (
-          <div key={row.id} className="grid grid-cols-2 gap-2 rounded border p-3">
+          <div key={row.id} className="grid grid-cols-2 gap-2 panel p-3">
             {group.fields.map((field) =>
               control(
                 field,

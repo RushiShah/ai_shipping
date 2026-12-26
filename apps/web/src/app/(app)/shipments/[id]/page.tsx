@@ -349,7 +349,7 @@ function Edit({ shipment, onSaved }: { shipment: Shipment; onSaved: () => void }
   const { busy, run, status } = useAction();
 
   return (
-    <details className="rounded border p-4">
+    <details className="panel p-4">
       <summary className="cursor-pointer font-medium">Edit details</summary>
       <form
         // Fresh defaults whenever the shipment changes underneath.

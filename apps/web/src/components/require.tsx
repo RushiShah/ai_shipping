@@ -15,7 +15,7 @@ export function Require({
   const { can } = useSession();
   return (
     <>
-      <h1 className="mb-4 text-xl font-semibold">{title}</h1>
+      <h1 className="mb-4 text-2xl font-semibold tracking-tight">{title}</h1>
       {can(permission) ? children : <p role="alert">You do not have access to this page.</p>}
     </>
   );

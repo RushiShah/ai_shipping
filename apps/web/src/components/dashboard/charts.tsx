@@ -12,7 +12,7 @@ export function BarChart({
 }) {
   const top = max ?? Math.max(1, ...data.map((d) => d.value));
   return (
-    <figure className="rounded border p-4">
+    <figure className="panel p-4">
       <figcaption>
         <h2 className="font-medium">{title}</h2>
       </figcaption>
@@ -33,8 +33,8 @@ export function BarChart({
                 >
                   <span
                     aria-hidden
-                    className="w-full max-w-8 rounded-t"
-                    style={{ height: `${(d.value / top) * 100}%`, background: "#257de0" }}
+                    className="w-full max-w-8 rounded-t-md"
+                    style={{ height: `${(d.value / top) * 100}%`, background: "var(--chart-1)" }}
                   />
                   <span
                     aria-hidden

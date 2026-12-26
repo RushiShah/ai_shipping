@@ -9,7 +9,7 @@ export function Loading() {
 }
 
 export function Empty({ children }: { children: React.ReactNode }) {
-  return <p className="rounded border border-dashed p-6 text-center text-sm">{children}</p>;
+  return <p className="rounded-xl border border-dashed bg-card p-8 text-center text-sm text-muted-foreground">{children}</p>;
 }
 
 export function ErrorState({ error, retry }: { error: Error; retry?: () => void }) {
